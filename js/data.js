@@ -28,9 +28,24 @@ window.FLORYS = {
       img: "assets/images/bungard.webp",
     },
     {
-      slug: "new",
+      slug: "collection-3",
       name: "Swan Ballet",
+      img: "assets/images/sbmain.jpg",
+    },
+    {
+      slug: "collection-4",
+      name: "Snow Ballet",
       img: "assets/images/swan.webp",
+    },
+    {
+      slug: "collection-5",
+      name: "The Sweetie Bear",
+      img: "assets/images/swan.webp",
+    },
+    {
+      slug: "collection-6",
+      name: "Knight Unicorn",
+      img: "assets/images/kumain.webp",
     },
   ],
   products: [
@@ -42,7 +57,7 @@ window.FLORYS = {
       finish: "Матовий",
       img: "assets/images/bg.blsh.webp",
       category: "face",
-      collection: "The Sweetie Bear",
+      collection: "collection-5",
       shades: [
         {
           id: "p1-1",
@@ -95,7 +110,7 @@ window.FLORYS = {
       img: "assets/images/tsb.lg.webp",
       inStock: true,
       category: "lips",
-      collection: "",
+      collection: "collection-5",
     },
     {
       id: "p3",
@@ -106,7 +121,7 @@ window.FLORYS = {
       img: "assets/images/sb.eye.webp",
       inStock: true,
       category: "eyes",
-      collection: "new",
+      collection: "collection-3",
       shades: [
         {
           id: "p3-1",
@@ -183,7 +198,7 @@ window.FLORYS = {
       img: "assets/images/brush.webp",
       inStock: true,
       category: "accessories",
-      collection: "",
+      collection: "collection-6",
     },
   ],
 };
