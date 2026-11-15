@@ -24,7 +24,9 @@ function decide(candidates, photo) {
 }
 // Товари під підтон: за підтонами товару або його відтінків; якщо збігів немає, весь список
 function pick(products, tone) {
-  const has = (p) => (p.undertones || []).includes(tone) || (p.shades || []).some((s) => (s.undertones || []).includes(tone));
+  const al = { теплий: 'warm', холодний: 'cool', нейтральний: 'neutral', оливковий: 'olive' };
+  const tn = (u) => { const k = String(u).trim().toLowerCase(); return al[k] || k; };
+  const has = (p) => [...(p.undertones || []), ...(p.shades || []).flatMap((s) => s.undertones || [])].map(tn).includes(tone);
   const exact = products.filter(has);
   return { list: (exact.length ? exact : products).slice(0, 6), exact: exact.length > 0 };
 }
@@ -52,7 +54,7 @@ if (typeof module !== 'undefined') module.exports = { score, decide, pick };
         <div class="flex flex-1 flex-col gap-2 p-4">
           <h4 class="text-lg font-semibold leading-snug">${p.name}</h4>
           <div class="mt-auto flex flex-col gap-3 pt-2"><p class="font-semibold">${fmt(p.price)}</p>
-          ${p.inStock ? `<button type="button" data-add="${p.id}" aria-label="Додати в кошик: ${p.name}" class="${OUTLINE} w-full">Додати в кошик</button>` : '<p class="text-sm font-medium text-warning">Немає в наявності</p>'}</div>
+          ${p.inStock !== false ? `<button type="button" data-add="${p.id}" aria-label="Додати в кошик: ${p.name}" class="${OUTLINE} w-full">Додати в кошик</button>` : '<p class="text-sm font-medium text-warning">Немає в наявності</p>'}</div>
         </div></article></li>`).join('');
     return `<h4 class="mb-3 mt-8 text-xl font-semibold">Підібрані для вас товари</h4>
       ${exact ? '' : '<p role="status" class="mb-4 rounded-xl bg-tint p-4 text-sm">Точного збігу за підтоном немає, тому показано інші товари. Перед вибором перевірте на сумісність.</p>'}
@@ -69,7 +71,7 @@ if (typeof module !== 'undefined') module.exports = { score, decide, pick };
       html = `<p class="mb-2 text-sm font-medium text-muted">Питання ${st.step + 1} з ${total}</p>
         <progress max="${total}" value="${st.step + 1}" aria-label="Прогрес тесту" class="mb-6 h-2 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-primary"></progress>
         <fieldset><legend id="q-title" tabindex="-1" class="mb-4 text-xl font-semibold md:text-2xl">${photo ? 'Який зі зразків найближчий до відтінку вашої шкіри?' : QUESTIONS[st.step].q}</legend>
-        ${photo ? '<img src="assets/images/color.type.choose.webp" alt="Чотири зразки шкіри: холодний рожевий, нейтральний бежевий, теплий золотистий, оливковий зеленуватий" width="1112" height="741" class="mb-4 h-auto w-full rounded-xl" />' : ''}
+        ${photo ? '<img src="assets/images/undertone-samples.png" alt="Чотири зразки шкіри: холодний рожевий, нейтральний бежевий, теплий золотистий, оливковий зеленуватий" width="1112" height="741" class="mb-4 h-auto w-full rounded-xl" />' : ''}
         <div class="flex flex-col gap-3">${opts.map((o, i) => radio('opt', i, o, sel === i)).join('')}</div></fieldset>
         <div class="mt-6 flex flex-col gap-3 md:flex-row md:justify-between">
           <button type="button" data-back class="${OUTLINE} w-full md:w-auto" ${st.step === 0 ? 'disabled hidden' : ''}>Назад</button>

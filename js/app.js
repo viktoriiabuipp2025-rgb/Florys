@@ -64,6 +64,12 @@
     });
   }
 
+  // Підтони товару беруться і з самого товару, і з його відтінків; написання не залежить від регістру
+  const TONE_ALIAS = { теплий: 'warm', холодний: 'cool', нейтральний: 'neutral', оливковий: 'olive' };
+  const tn = (u) => { const k = String(u).trim().toLowerCase(); return TONE_ALIAS[k] || k; };
+  const nz = (s) => String(s || '').trim().toLowerCase();
+  const toneList = (p) => [...(p.undertones || []), ...(p.shades || []).flatMap((s) => s.undertones || [])].map(tn);
+
   /* ---------- Картка товару (для каталогу) ---------- */
   const OUT = 'inline-flex min-h-11 w-full items-center justify-center rounded-xl border-[1.5px] border-dark px-6 text-base font-semibold text-dark transition-colors hover:bg-tint active:bg-line motion-reduce:transition-none';
   const cardHTML = (p) => `
@@ -71,12 +77,12 @@
       <article class="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow duration-200 hover:shadow-card focus-within:shadow-card motion-reduce:transition-none">
         <figure class="aspect-[4/5] bg-tint"><img src="${p.img}" alt="" width="480" height="600" loading="lazy" class="h-full w-full object-cover" /></figure>
         <div class="flex flex-1 flex-col gap-2 p-4 md:p-6">
-          <div class="flex flex-wrap gap-1">${p.undertones.map((u) => `<span class="rounded-md bg-tint px-2 py-1 text-sm font-medium">${D.tones[u]}</span>`).join('')}</div>
+          <div data-tones class="flex flex-wrap gap-1">${[...new Set(toneList(p))].filter((u) => D.tones[u]).map((u) => `<span class="rounded-md bg-tint px-2 py-1 text-sm font-medium">${D.tones[u]}</span>`).join('')}</div>
           <h3 class="text-xl font-semibold leading-snug md:text-2xl">${p.name}</h3>
           <p class="text-sm text-muted">Фініш: ${p.finish}</p>
           <div class="mt-auto flex flex-col gap-3 pt-2">
             <p class="text-lg font-semibold"><span class="sr-only">Ціна: </span>${fmt(p.price)}</p>
-            ${p.inStock
+            ${p.inStock !== false
               ? `<button type="button" data-add="${p.id}" aria-label="Додати в кошик: ${p.name}" class="${OUT}">Додати в кошик</button>`
               : `<p class="flex items-center gap-2 text-sm font-medium text-warning"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" stroke-linecap="round" /></svg>Немає в наявності</p>
                  <button type="button" data-notify="${p.id}" class="${OUT}">Повідомити про наявність</button>`}
@@ -97,8 +103,8 @@
     let list = D.products.filter((p) =>
       (!cat || p.category === cat) && (!col || p.collection === col) &&
       (!text || p.name.toLowerCase().includes(text)) &&
-      (!tones.length || p.undertones.some((u) => tones.includes(u))) &&
-      (!fin.length || fin.includes(p.finish)) && p.price >= min && p.price <= max);
+      (!tones.length || toneList(p).some((u) => tones.includes(u))) &&
+      (!fin.length || fin.map(nz).includes(nz(p.finish))) && p.price >= min && p.price <= max);
 
     // Правило магазину: якщо за підтоном нічого немає, показати весь список із попередженням
     let fallback = false;
@@ -106,7 +112,7 @@
       const rest = D.products.filter((p) =>
         (!cat || p.category === cat) && (!col || p.collection === col) &&
         (!text || p.name.toLowerCase().includes(text)) &&
-        (!fin.length || fin.includes(p.finish)) && p.price >= min && p.price <= max);
+        (!fin.length || fin.map(nz).includes(nz(p.finish))) && p.price >= min && p.price <= max);
       if (rest.length) { list = rest; fallback = true; }
     }
     $('#catalog-notice')?.classList.toggle('hidden', !fallback);
@@ -189,7 +195,7 @@
       const card = btn.closest('article');
       if (!p || !p.shades || p.shades.length < 2 || !card || card.dataset.shades) return;
       card.dataset.shades = '1';
-      const img = card.querySelector('img'), title = card.querySelector('h3, h4');
+      const img = card.querySelector('img'), title = card.querySelector('h3, h4'), tags = card.querySelector('[data-tones]');
       if (!img || !title) return;
       const name = document.createElement('span');
       name.className = 'ml-1 text-base font-normal text-muted';
@@ -224,6 +230,10 @@
           img.src = s.img;
         }
         name.textContent = `– ${s.name}`;
+        if (tags) {
+          const list = (s.undertones && s.undertones.length ? s.undertones : p.undertones || []).map(tn);
+          tags.innerHTML = [...new Set(list)].filter((u) => D.tones[u]).map((u) => `<span class="rounded-md bg-tint px-2 py-1 text-sm font-medium">${D.tones[u]}</span>`).join('');
+        }
         dots.forEach((d, k) => {
           d.setAttribute('aria-checked', String(k === i));
           SEL.forEach((c) => d.firstChild.classList.toggle(c, k === i));
@@ -237,7 +247,9 @@
         }
       }
       btn.parentElement.parentElement.insertBefore(row, btn.parentElement);
-      select(0);
+      const want = new URLSearchParams(location.search).getAll('tone').map(tn); // при фільтрі за підтоном показати відповідний відтінок
+      const first = p.shades.findIndex((s) => (s.undertones || []).map(tn).some((u) => want.includes(u)));
+      select(first >= 0 ? first : 0);
     });
   }
 
