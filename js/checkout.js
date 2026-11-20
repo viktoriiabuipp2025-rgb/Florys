@@ -30,29 +30,50 @@ const clean = {
 };
 const words = (v) => v.trim().split(/\s+/).filter(Boolean);
 const CHAR_MSG = { name: LETTERS_MSG, city: LETTERS_MSG, nick: NICK_MSG };
-const rules = {
-  name: (v) =>
-    words(v).every((w) => WORD.test(w))
-      ? words(v).length >= 2 || "Вкажіть прізвище та ім’я"
-      : LETTERS_MSG,
-  phone: (v) =>
-    /^\+380\d{9}$/.test(v.replace(/[\s()-]/g, "")) ||
-    "Введіть номер у форматі +380XXXXXXXXX",
-  nick: (v) => {
-    const n = v.trim().replace(/^@/, "");
-    return /^[A-Za-z0-9.-]+$/.test(n)
-      ? /^(?=.*[A-Za-z0-9])[A-Za-z0-9.-]{3,}$/.test(n) ||
-          "Нік має містити щонайменше 3 символи, серед яких літера або цифра"
-      : NICK_MSG;
-  },
-  city: (v) =>
-    words(v).every((w) => WORD.test(w))
-      ? words(v).length >= 1 || "Вкажіть місто"
-      : LETTERS_MSG,
-  branch: (v) =>
-    /^\d{1,4}$/.test(v.trim()) || "Вкажіть номер відділення цифрами",
+const validateName = (v) =>
+  words(v).every((w) => WORD.test(w))
+    ? words(v).length >= 2 || "Вкажіть прізвище та ім’я"
+    : LETTERS_MSG;
+const validatePhone = (v) =>
+  /^\+380\d{9}$/.test(v.replace(/[\s()-]/g, "")) ||
+  "Введіть номер у форматі +380XXXXXXXXX";
+const validateNick = (v) => {
+  const n = v.trim().replace(/^@/, "");
+  return /^[A-Za-z0-9.-]+$/.test(n)
+    ? /^(?=.*[A-Za-z0-9])[A-Za-z0-9.-]{3,}$/.test(n) ||
+        "Нік має містити щонайменше 3 символи, серед яких літера або цифра"
+    : NICK_MSG;
 };
-if (typeof module !== "undefined") module.exports = { calc, rules, clean };
+const CITY_MIN = 4,
+  CITY_MAX = 25;
+const validateCity = (v) => {
+  if (!words(v).every((w) => WORD.test(w))) return LETTERS_MSG;
+  const n = (v.match(/[\p{L}\p{M}]/gu) || []).length;
+  if (n === 0) return "Вкажіть місто";
+  return (
+    (n >= CITY_MIN && n <= CITY_MAX) ||
+    `Назва міста: від ${CITY_MIN} до ${CITY_MAX} літер`
+  );
+};
+const validateBranch = (v) =>
+  /^\d{1,4}$/.test(v.trim()) || "Вкажіть номер відділення цифрами";
+const CONSENT_MSG = "Підтвердіть, що ознайомлені з умовами";
+const validateAgreement = (checked) => checked || CONSENT_MSG;
+// 0501234567 → +380501234567, 380501234567 → +380501234567, прибирає пробіли, дужки, дефіси
+const normalizePhone = (v) => {
+  const c = v.replace(/[\s()-]/g, "");
+  if (/^0\d{9}$/.test(c)) return "+38" + c;
+  if (/^380\d{9}$/.test(c)) return "+" + c;
+  return /^\+380\d{9}$/.test(c) ? c : v;
+};
+const rules = {
+  name: validateName,
+  phone: validatePhone,
+  nick: validateNick,
+  city: validateCity,
+  branch: validateBranch,
+};
+if (typeof module !== "undefined") module.exports = { calc, rules, clean, normalizePhone, validateAgreement };
 
 (function () {
   if (typeof document === "undefined") return;
@@ -105,7 +126,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean };
     $("#sum-total").textContent = fmt(r.total);
     const inCart = items.map((i) => i.id),
       rec = D.products
-        .filter((p) => p.inStock !== false && !inCart.includes(p.id))
+        .filter((p) => p.inStock && !inCart.includes(p.id))
         .slice(0, 2);
     $("#recs").innerHTML = rec
       .map(
@@ -151,6 +172,17 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean };
   });
 
   // Валідація й відправка
+  const BORDER = {
+    error: "border-red-500",
+    success: "border-green-500",
+    normal: "border-input-border",
+  };
+  const setState = (n, k) => {
+    const el = form.elements[n];
+    if (!el || el.type === "checkbox") return;
+    Object.values(BORDER).forEach((c) => el.classList.remove(c));
+    el.classList.add(BORDER[k]);
+  };
   const show = (n, m) => {
     const e = $(`#err-${n}`);
     if (!e) return;
@@ -158,39 +190,118 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean };
     e.classList.toggle("flex", Boolean(m));
     e.querySelector("span").textContent = m || "";
     form.elements[n]?.setAttribute?.("aria-invalid", String(Boolean(m)));
+    setState(n, m ? "error" : "normal");
   };
-  // Обмеження введення: недозволені символи видаляються одразу (також при вставленні)
-  ["name", "city", "nick"].forEach((n) =>
-    form.elements[n].addEventListener("input", (e) => {
-      const el = e.target,
-        before = el.value,
-        after = clean[n](before);
-      if (after !== before) {
-        const pos = Math.max(
-          0,
-          (el.selectionStart ?? after.length) - (before.length - after.length),
-        );
-        el.value = after;
-        el.setSelectionRange?.(pos, pos);
-        show(n, CHAR_MSG[n]);
-      } else if (rules[n](after) === true) show(n, "");
-    }),
-  );
+  const showSuccess = (n) => {
+    show(n, "");
+    setState(n, "success");
+  };
+  const say = (t) => {
+    const l = $("#live");
+    if (l) l.textContent = t;
+  };
+  // Перевірка одного поля з показом стану (error / success)
+  const check = (n) => {
+    const v = rules[n](form.elements[n].value);
+    v === true ? showSuccess(n) : show(n, v);
+    return v === true;
+  };
+  const msgOf = (n) => $(`#err-${n} span`)?.textContent || "";
+  const touched = new Set();
+  Object.keys(rules).forEach((n) => {
+    const el = form.elements[n];
+    // input: оновлює стан під час введення (помилку показуємо лише після першого blur)
+    el.addEventListener("input", () => {
+      if (clean[n]) {
+        // недозволені символи видаляються одразу (також при вставленні)
+        const before = el.value,
+          after = clean[n](before);
+        if (after !== before) {
+          const pos = Math.max(
+            0,
+            (el.selectionStart ?? after.length) - (before.length - after.length),
+          );
+          el.value = after;
+          el.setSelectionRange?.(pos, pos);
+          show(n, CHAR_MSG[n]);
+          say(CHAR_MSG[n]);
+          return;
+        }
+        if (msgOf(n) === CHAR_MSG[n]) return; // повідомлення лишається до виходу з поля
+      }
+      const v = rules[n](el.value);
+      if (v === true) showSuccess(n);
+      else if (touched.has(n)) show(n, v);
+      else show(n, "");
+    });
+    // blur: фінальна перевірка поля
+    el.addEventListener("blur", () => {
+      touched.add(n);
+      if (n === "phone" && el.value.trim()) {
+        const norm = normalizePhone(el.value);
+        if (norm !== el.value) {
+          el.value = norm;
+          say(`Номер записано у форматі ${norm}`);
+        }
+      }
+      check(n);
+    });
+  });
+  form.elements.consent.addEventListener("change", (e) => {
+    const v = validateAgreement(e.target.checked);
+    show("consent", v === true ? "" : v);
+  });
+
+  // Модальне вікно успіху: затемнений фон, Esc, кнопка «Закрити», фокус не виходить за межі вікна
+  function openModal(order, total) {
+    const prev = document.activeElement;
+    const wrap = document.createElement("div");
+    wrap.className =
+      "fixed inset-0 z-50 flex items-center justify-center bg-dark/60 p-4";
+    wrap.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text" class="w-full max-w-md rounded-2xl bg-white p-6 text-center md:p-8">
+      <h2 id="modal-title" class="font-display text-2xl font-semibold md:text-3xl">Замовлення прийнято</h2>
+      <p id="modal-text" class="mt-3">Номер: <strong>${order}</strong>. До сплати: <strong>${fmt(total)}</strong>.</p>
+      <p class="mt-3 rounded-xl bg-tint p-3 text-sm">Демо-режим: імітація успішного оформлення, замовлення не надсилається магазину.</p>
+      <button type="button" data-close class="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-white hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark">Закрити</button></div>`;
+    document.body.appendChild(wrap);
+    const btn = wrap.querySelector("[data-close]");
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      wrap.remove();
+      (prev && document.contains(prev) ? prev : $("#done-title"))?.focus?.();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+      else if (e.key === "Tab") {
+        e.preventDefault(); // у вікні одна кнопка: фокус залишається на ній
+        btn.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    btn.addEventListener("click", close);
+    wrap.addEventListener("click", (e) => {
+      if (e.target === wrap) close(); // клік по фону закриває, клік у картці ні
+    });
+    btn.focus();
+  }
+  let submitting = false;
   form.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (submitting) return; // захист від швидкого повторного натискання
     let first = null;
-    Object.keys(rules).forEach((n) => {
-      const v = rules[n](form.elements[n].value);
-      show(n, v === true ? "" : v);
-      if (v !== true && !first) first = form.elements[n];
+    form.elements.phone.value = normalizePhone(form.elements.phone.value);
+    ["phone", "nick", "name", "city", "branch"].forEach((n) => {
+      touched.add(n);
+      if (!check(n) && !first) first = form.elements[n];
     });
     const consent = form.elements.consent.checked;
-    show("consent", consent ? "" : "Підтвердіть, що ознайомлені з умовами");
+    show("consent", consent ? "" : CONSENT_MSG);
     if (!consent && !first) first = form.elements.consent;
     if (first) {
       first.focus();
       return;
     }
+    submitting = true;
     const f = new FormData(form),
       num = `FL-${Date.now().toString(36).toUpperCase()}`,
       r = calc(subtotal(), promo, cashback);
@@ -215,6 +326,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean };
     } catch {}
     const cnt = $("#cart-count");
     if (cnt) cnt.classList.add("hidden");
+    form.reset(); // очищення полів після успішної валідації
     const cod = f.get("payment") === "cod";
     $("#checkout-layout").innerHTML =
       `<section aria-labelledby="done-title" class="mx-auto max-w-2xl rounded-2xl border border-line bg-white p-6 md:p-8 lg:col-span-2">
@@ -226,6 +338,8 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean };
       <p class="mt-4 rounded-xl bg-tint p-4 text-sm">Демо-режим: замовлення поки не передається магазину.</p>
       <a href="index.html" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border-[1.5px] border-dark px-6 font-semibold text-dark hover:bg-tint">На головну</a></section>`;
     $("#done-title").focus();
+    submitting = false;
+    openModal(num, r.total);
   });
   render();
 })();

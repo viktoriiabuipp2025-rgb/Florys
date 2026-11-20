@@ -12,6 +12,9 @@
       rel="stylesheet"
     />
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- ЛР №10: стилі бібліотек через CDN (у <head>, щоб уникнути FOUC) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.css" />
     <link rel="stylesheet" href="css/style.css" />
     <script>
       tailwind.config = {
@@ -52,7 +55,6 @@
               width="100"
               height="30"
             />
-          </a>
 
           <nav aria-label="Основна навігація" class="hidden md:flex">
             <ul class="flex items-center gap-4 lg:gap-6">
@@ -322,6 +324,10 @@
         </h1>
         <p class="text-muted mx-auto mt-4 max-w-xl text-base">
           Ласкаво просимо до світу індивідуального підбору косметики!
+        </p>
+        <!-- Typed.js: ефект друку (ініціалізація у js/main.js) -->
+        <p class="text-primary mx-auto mt-2 max-w-xl text-base font-semibold" aria-live="off">
+          Florys: <span id="typed-text">індивідуальний підбір косметики</span>
         </p>
         <div class="mt-6 flex flex-col justify-center gap-3 md:flex-row">
           <a
@@ -817,11 +823,11 @@
           Відгуки
         </h2>
         <p class="text-muted mt-2 mb-6">Що кажуть клієнтки Florys</p>
-        <ul
-          role="list"
-          class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          <li>
+        <!-- Swiper: слайдер відгуків (ініціалізація у js/main.js) -->
+        <div class="relative">
+          <div class="swiper reviews-swiper pb-12" style="--swiper-theme-color: #9c4e62; --swiper-navigation-size: 22px" aria-label="Відгуки клієнток">
+        <div class="swiper-wrapper">
+          <div class="swiper-slide !h-auto">
             <figure
               class="border-line h-full rounded-2xl border bg-white p-4 md:p-6 lg:p-8"
             >
@@ -843,8 +849,8 @@
                 >
               </figcaption>
             </figure>
-          </li>
-          <li>
+          </div>
+          <div class="swiper-slide !h-auto">
             <figure
               class="border-line h-full rounded-2xl border bg-white p-4 md:p-6 lg:p-8"
             >
@@ -866,8 +872,8 @@
                 >
               </figcaption>
             </figure>
-          </li>
-          <li>
+          </div>
+          <div class="swiper-slide !h-auto">
             <figure
               class="border-line h-full rounded-2xl border bg-white p-4 md:p-6 lg:p-8"
             >
@@ -889,8 +895,13 @@
                 >
               </figcaption>
             </figure>
-          </li>
-        </ul>
+          </div>
+        </div>
+            <div class="swiper-pagination"></div>
+          </div>
+          <button type="button" class="swiper-button-prev reviews-prev" aria-label="Попередній відгук"></button>
+          <button type="button" class="swiper-button-next reviews-next" aria-label="Наступний відгук"></button>
+        </div>
       </section>
 
       <!-- FINAL CALL -->
@@ -981,6 +992,17 @@
                 allowfullscreen
               ></iframe>
             </div>
+            <!-- Fancybox: карта у великому вікні (ініціалізація у js/main.js) -->
+            <a
+              href="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2573.498428135898!2d24.012196676878957!3d49.83310933159934!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x473add797e555555%3A0x7d0db7890b9b3e10!2sLviv%20Polytechnic%20National%20University!5e0!3m2!1sen!2sua!4v1700000000000!5m2!1sen!2sua"
+              data-fancybox="florys-map"
+              data-type="iframe"
+              data-width="1000"
+              data-height="650"
+              data-caption="Наш бутик та шоурум: м. Львів, вул. Степана Бандери, 12"
+              class="border-dark text-dark hover:bg-tint active:bg-line focus-visible:outline-dark mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border-[1.5px] px-6 text-base font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
+              >Відкрити карту у великому вікні</a
+            >
           </div>
         </div>
       </section>
@@ -1154,8 +1176,13 @@
         </div>
       </div>
     </footer>
+    <!-- ЛР №10: JS бібліотек через CDN перед закриваючим </body> -->
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12/dist/typed.umd.js"></script>
     <script src="js/data.js"></script>
     <script src="js/app.js"></script>
     <script src="js/color-test.js"></script>
+    <script src="js/main.js"></script>
   </body>
 </html>

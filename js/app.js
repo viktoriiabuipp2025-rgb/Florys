@@ -195,7 +195,10 @@
       const card = btn.closest('article');
       if (!p || !p.shades || p.shades.length < 2 || !card || card.dataset.shades) return;
       card.dataset.shades = '1';
-      const img = card.querySelector('img'), title = card.querySelector('h3, h4'), tags = card.querySelector('[data-tones]');
+      const img = card.querySelector('img'), title = card.querySelector('h3, h4');
+      // Контейнер тегів підтону: якщо в розмітці картки немає data-tones (статична картка на головній), знайти його за класами
+      let tags = card.querySelector('[data-tones]');
+      if (!tags) { tags = card.querySelector('div.flex-wrap.gap-1'); if (tags) tags.setAttribute('data-tones', ''); }
       if (!img || !title) return;
       const name = document.createElement('span');
       name.className = 'ml-1 text-base font-normal text-muted';
