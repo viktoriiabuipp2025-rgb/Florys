@@ -212,7 +212,7 @@ window.FLORYS = {
           img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 06
           swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 06 (друге фото альбому)
           inStock: true,
-          undertones: [],
+          undertones: ["cool", "neutral", "warm"],
         },
         {
           id: "p4-7",
@@ -221,7 +221,7 @@ window.FLORYS = {
           img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 07
           swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 07 (друге фото альбому)
           inStock: true,
-          undertones: [],
+          undertones: ["cool", "neutral", "warm"],
         },
         {
           id: "p4-8",
