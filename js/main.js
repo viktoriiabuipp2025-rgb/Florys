@@ -41,11 +41,21 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 2. Fancybox: карта у великому вікні (посилання з data-fancybox і data-type="iframe")
+  // 2. Fancybox: альбом фото палетки (групи data-fancybox="album-…") + карта у вікні
   if (typeof Fancybox !== "undefined") {
+    // Альбом відтінку: групи data-fancybox="album-<товар>-<відтінок>" створює js/app.js
+    Fancybox.bind("[data-fancybox^='album-']", {
+      Carousel: { transition: "slide" }, // ефект переходу між фото альбому
+      Images: {
+        zoom: true, // плавне збільшення з мініатюри при відкритті
+        Panzoom: { maxScale: 3 }, // зум колесом миші, подвійним кліком і кнопкою на панелі
+      },
+      Thumbs: { type: "classic" }, // мініатюри внизу
+      Hash: false, // не змінювати адресу сторінки
+    });
     Fancybox.bind("[data-fancybox='florys-map']", {
-      Carousel: { transition: "fade" }, // ефект появи вікна
-      Hash: false, // не змінювати адресу сторінки при відкритті вікна
+      Carousel: { transition: "fade" },
+      Hash: false,
     });
   }
 

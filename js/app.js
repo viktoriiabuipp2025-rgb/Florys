@@ -186,6 +186,29 @@
     render();
   }
 
+  /* ---------- Fancybox для альбомів відтінків ---------- */
+  // На головній Fancybox підключений у index.html і ініціалізується в js/main.js.
+  // На інших сторінках (каталог) бібліотека підвантажується з CDN, коли на картці є альбом.
+  const FANCYBOX_OPTS = {
+    Carousel: { transition: 'slide' },
+    Images: { zoom: true, Panzoom: { maxScale: 3 } },
+    Thumbs: { type: 'classic' },
+    Hash: false,
+  };
+  window.FLORYS_FANCYBOX_OPTS = FANCYBOX_OPTS;
+  function ensureFancybox() {
+    if (window.Fancybox || document.querySelector('script[data-fancybox-cdn]')) return;
+    const base = 'https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/';
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = base + 'fancybox.css';
+    const js = document.createElement('script');
+    js.src = base + 'fancybox.umd.js';
+    js.setAttribute('data-fancybox-cdn', '');
+    js.onload = () => window.Fancybox.bind("[data-fancybox^='album-']", FANCYBOX_OPTS);
+    document.head.append(css, js);
+  }
+
   /* ---------- Відтінки на картках товарів ---------- */
   // Наведення або клік на кружечок змінює фото й назву відтінку; вибір лишається,
   // доки курсор не переведено на інший відтінок. У кошик іде останній обраний відтінок.
@@ -200,6 +223,22 @@
       let tags = card.querySelector('[data-tones]');
       if (!tags) { tags = card.querySelector('div.flex-wrap.gap-1'); if (tags) tags.setAttribute('data-tones', ''); }
       if (!img || !title) return;
+      // Фотоальбом відтінку (Fancybox): головне фото + свочі; група data-fancybox залежить від обраного відтінку
+      const fig = img.closest('figure');
+      let albumLink = null, counter = null;
+      if (fig && p.shades.some((s) => s.swatch)) {
+        albumLink = document.createElement('a');
+        albumLink.className = 'block h-full w-full cursor-zoom-in';
+        img.replaceWith(albumLink);
+        albumLink.append(img);
+        // Лічильник фото в куті картки: підказує, що в альбомі є ще фото
+        fig.classList.add('relative');
+        counter = document.createElement('span');
+        counter.setAttribute('aria-hidden', 'true');
+        counter.className = 'pointer-events-none absolute bottom-2 right-2 rounded-md bg-dark/70 px-2 py-1 text-sm font-medium text-white';
+        fig.append(counter);
+        ensureFancybox();
+      }
       const name = document.createElement('span');
       name.className = 'ml-1 text-base font-normal text-muted';
       title.append(name);
@@ -207,7 +246,7 @@
       const row = document.createElement('div');
       row.setAttribute('role', 'radiogroup');
       row.setAttribute('aria-label', `Відтінок: ${p.name}`);
-      row.className = 'flex flex-wrap items-center';
+      row.className = 'grid max-w-[240px] grid-cols-5 items-center justify-items-center'; // рівно 5 кружечків у ряд
       const SEL = ['scale-125', 'ring-2', 'ring-dark', 'ring-offset-2'];
       const dots = p.shades.map((s, i) => {
         new Image().src = s.img; // завантажити заздалегідь, щоб заміна була миттєвою
@@ -215,7 +254,7 @@
         b.type = 'button';
         b.setAttribute('role', 'radio');
         b.setAttribute('aria-label', s.name);
-        b.className = 'inline-flex h-11 w-11 items-center justify-center rounded-full';
+        b.className = 'inline-flex h-11 w-full items-center justify-center rounded-full';
         const dot = document.createElement('span');
         dot.className = 'h-6 w-6 rounded-full border border-input-border transition-transform duration-150 motion-reduce:transition-none';
         dot.style.backgroundColor = s.hex;
@@ -233,6 +272,28 @@
           img.src = s.img;
         }
         name.textContent = `– ${s.name}`;
+        if (albumLink) {
+          const group = `album-${p.id}-${s.id}`; // окремий альбом для кожного відтінку
+          fig.querySelectorAll('a[data-extra]').forEach((x) => x.remove());
+          albumLink.href = s.img;
+          albumLink.dataset.fancybox = group;
+          albumLink.dataset.caption = s.name;
+          albumLink.setAttribute('aria-label', `Відкрити фотоальбом: ${s.name}`);
+          const total = s.swatch ? 2 : 1;
+          counter.textContent = `1/${total}`;
+          counter.classList.toggle('hidden', total < 2);
+          if (s.swatch) {
+            const x = document.createElement('a');
+            x.href = s.swatch;
+            x.dataset.extra = '';
+            x.dataset.fancybox = group;
+            x.dataset.caption = `${s.name}: свочі`;
+            x.className = 'hidden';
+            x.tabIndex = -1;
+            x.setAttribute('aria-hidden', 'true');
+            fig.append(x);
+          }
+        }
         if (tags) {
           const list = (s.undertones && s.undertones.length ? s.undertones : p.undertones || []).map(tn);
           tags.innerHTML = [...new Set(list)].filter((u) => D.tones[u]).map((u) => `<span class="rounded-md bg-tint px-2 py-1 text-sm font-medium">${D.tones[u]}</span>`).join('');

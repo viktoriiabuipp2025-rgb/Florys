@@ -159,6 +159,89 @@ window.FLORYS = {
       inStock: true,
       category: "lips",
       collection: "collection-1",
+      shades: [
+        {
+          id: "p4-1",
+          name: "Відтінок 01", // ЗАМІНИ: впиши назву відтінку 01
+          hex: "#E4B0A0",
+          img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 01
+          swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 01 (друге фото альбому)
+          inStock: true,
+          undertones: [],
+        },
+        {
+          id: "p4-2",
+          name: "Відтінок 02", // ЗАМІНИ: впиши назву відтінку 02
+          hex: "#E2A49D",
+          img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 02
+          swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 02 (друге фото альбому)
+          inStock: true,
+          undertones: [],
+        },
+        {
+          id: "p4-3",
+          name: "Відтінок 03", // ЗАМІНИ: впиши назву відтінку 03
+          hex: "#C87173",
+          img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 03
+          swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 03 (друге фото альбому)
+          inStock: true,
+          undertones: [],
+        },
+        {
+          id: "p4-4",
+          name: "Відтінок 04", // ЗАМІНИ: впиши назву відтінку 04
+          hex: "#E9ABAC",
+          img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 04
+          swatch: "assets/images/la.lp.swo  .webp", // ЗАМІНИ: фото свочів відтінку 04 (друге фото альбому)
+          inStock: true,
+          undertones: [],
+        },
+        {
+          id: "p4-5",
+          name: "Відтінок 05", // ЗАМІНИ: впиши назву відтінку 05
+          hex: "#D17180",
+          img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 05
+          swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 05 (друге фото альбому)
+          inStock: true,
+          undertones: [],
+        },
+        {
+          id: "p4-6",
+          name: "Відтінок 06", // ЗАМІНИ: впиши назву відтінку 06
+          hex: "#D9948F",
+          img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 06
+          swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 06 (друге фото альбому)
+          inStock: true,
+          undertones: [],
+        },
+        {
+          id: "p4-7",
+          name: "Відтінок 07", // ЗАМІНИ: впиши назву відтінку 07
+          hex: "#C3796D",
+          img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 07
+          swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 07 (друге фото альбому)
+          inStock: true,
+          undertones: [],
+        },
+        {
+          id: "p4-8",
+          name: "Відтінок 08", // ЗАМІНИ: впиши назву відтінку 08
+          hex: "#995756",
+          img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 08
+          swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 08 (друге фото альбому)
+          inStock: true,
+          undertones: [],
+        },
+        {
+          id: "p4-9",
+          name: "Відтінок 09", // ЗАМІНИ: впиши назву відтінку 09
+          hex: "#7D4B48",
+          img: "assets/images/la.lp.webp", // ЗАМІНИ: основне фото відтінку 09
+          swatch: "assets/images/la.lp.swo.webp", // ЗАМІНИ: фото свочів відтінку 09 (друге фото альбому)
+          inStock: true,
+          undertones: [],
+        },
+      ],
     },
     {
       id: "p5",
@@ -176,6 +259,7 @@ window.FLORYS = {
           name: "Відтінок 01 Edens Angel",
           hex: "#f9d6c2",
           img: "assets/images/plt.la.01.webp",
+          swatch: "assets/images/pl.la.swo.01.webp", // ЗАМІНИ: фото свочів відтінку 01 (друге фото альбому)
           inStock: true,
           undertones: ["neutral", "warm", "cool", "olive"],
         },
@@ -184,6 +268,7 @@ window.FLORYS = {
           name: "Відтінок 02 Weeping Angel",
           hex: "#000000",
           img: "assets/images/plt.la.02.webp",
+          swatch: "assets/images/pl.la.swo.02.webp", // ЗАМІНИ: фото свочів відтінку 02 (друге фото альбому)
           inStock: true,
           undertones: ["cool", "neutral", "warm", "olive"],
         },
