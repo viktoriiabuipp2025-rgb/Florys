@@ -75,7 +75,7 @@
   const cardHTML = (p) => `
     <li>
       <article class="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow duration-200 hover:shadow-card focus-within:shadow-card motion-reduce:transition-none">
-        <figure class="aspect-[4/5] bg-tint"><img src="${p.img}" alt="" width="480" height="600" loading="lazy" class="h-full w-full object-cover" /></figure>
+        <figure class="aspect-[4/3] bg-white"><img src="${p.img}" alt="" width="480" height="360" loading="lazy" class="h-full w-full object-contain" /></figure>
         <div class="flex flex-1 flex-col gap-2 p-4 md:p-6">
           <div data-tones class="flex flex-wrap gap-1">${[...new Set(toneList(p))].filter((u) => D.tones[u]).map((u) => `<span class="rounded-md bg-tint px-2 py-1 text-sm font-medium">${D.tones[u]}</span>`).join('')}</div>
           <h3 class="text-xl font-semibold leading-snug md:text-2xl">${p.name}</h3>
@@ -317,9 +317,27 @@
     });
   }
 
+  /* Картки товарів: фото 4:3 (менше), 4 картки в ряд на широкому екрані */
+  function fitCardImages() {
+    document.querySelectorAll('article > figure').forEach((fig) => {
+      if (!fig.querySelector('img') || !/bg-tint|bg-white|aspect-\[4\/5\]|aspect-square/.test(fig.className)) return;
+      fig.className = fig.className.replace(/aspect-\[[^\]]+\]|aspect-square/g, '').replace(/bg-tint/g, '').trim() + ' aspect-[3/2] bg-white';
+      // Область фото 3:2 (коротша); фото трохи збільшене, тож зайвий білий край зверху і знизу обрізається
+      fig.style.aspectRatio = '3 / 2'; fig.style.overflow = 'hidden';
+      const main = fig.querySelector(':scope > a:not(.hidden), :scope > img');
+      if (main) main.style.transform = 'scale(1.12)';
+      const ul = fig.closest('ul');
+      if (ul && !ul.dataset.cols4) {
+        ul.dataset.cols4 = '1';
+        ul.className = ul.className.replace(/\b(lg|xl):grid-cols-\d\b/g, '').trim() + (ul.id === 'catalog-grid' ? ' lg:grid-cols-3 xl:grid-cols-4' : ' lg:grid-cols-4');
+      }
+    });
+  }
+
   window.FLORYS_initShades = initShades;
   document.addEventListener('DOMContentLoaded', () => {
     initHeader(); updateCount(); initCatalog(); initCartPage(); initShades();
+    fitCardImages();
     document.addEventListener('click', (e) => {
       const a = e.target.closest('[data-add]');
       if (a && !a.disabled) addToCart(a.dataset.add, a.dataset.shade || '');
