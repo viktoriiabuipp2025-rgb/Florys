@@ -30,10 +30,14 @@ const clean = {
 };
 const words = (v) => v.trim().split(/\s+/).filter(Boolean);
 const CHAR_MSG = { name: LETTERS_MSG, city: LETTERS_MSG, nick: NICK_MSG };
-const validateName = (v) =>
-  words(v).every((w) => WORD.test(w))
-    ? words(v).length >= 2 || "Вкажіть прізвище та ім’я"
-    : LETTERS_MSG;
+const SHORT_MSG = "Кожне слово має містити щонайменше 2 літери";
+const letterCount = (w) => (w.match(/[\p{L}\p{M}]/gu) || []).length;
+const validateName = (v) => {
+  const ws = words(v);
+  if (!ws.every((w) => WORD.test(w))) return LETTERS_MSG;
+  if (ws.some((w) => letterCount(w) < 2)) return SHORT_MSG; // слово з однієї літери не допускається
+  return ws.length >= 2 || "Вкажіть прізвище та ім’я";
+};
 const validatePhone = (v) =>
   /^\+380\d{9}$/.test(v.replace(/[\s()-]/g, "")) ||
   "Введіть номер у форматі +380XXXXXXXXX";
