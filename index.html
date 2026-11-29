@@ -40,6 +40,19 @@
         },
       };
     </script>
+      <style>
+      /* Стрілки слайдера відгуків: поза картками, у бічних полях (на мобільних: внизу по краях) */
+      @media (min-width: 768px) {
+        .reviews-wrap { padding-left: 3.5rem; padding-right: 3.5rem; }
+        .reviews-wrap .reviews-prev { left: 0; top: calc(50% - 24px); }
+        .reviews-wrap .reviews-next { right: 0; top: calc(50% - 24px); }
+      }
+      @media (max-width: 767px) {
+        .reviews-wrap .reviews-prev, .reviews-wrap .reviews-next { top: auto; bottom: 0; margin-top: 0; }
+        .reviews-wrap .reviews-prev { left: 0; }
+        .reviews-wrap .reviews-next { right: 0; }
+      }
+    </style>
   </head>
   <body class="bg-page font-ui text-dark antialiased selection:bg-primary selection:text-white">
     <p id="live" class="sr-only" aria-live="polite"></p>
@@ -897,7 +910,7 @@
         </h2>
         <p class="text-muted mt-2 mb-6">Що кажуть клієнтки Florys</p>
         <!-- Swiper: слайдер відгуків (ініціалізація у js/main.js) -->
-        <div class="relative">
+        <div class="relative reviews-wrap">
           <div class="swiper reviews-swiper pb-12" style="--swiper-theme-color: #9c4e62; --swiper-navigation-size: 22px" aria-label="Відгуки клієнток">
         <div class="swiper-wrapper">
           <div class="swiper-slide !h-auto">

@@ -84,6 +84,8 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
   const D = window.FLORYS,
     $ = (s) => document.querySelector(s),
     fmt = (n) => `${n} ₴`;
+  // Вставте сюди адресу веб-застосунку Google Apps Script (Deploy → Web app → URL, що закінчується на /exec)
+  const SHEET_URL = "https://script.google.com/macros/s/AKfycbzpqErMJMcMYMY4IZN1FBa0cJ6Udc5nD19Km-WIJqGwDUBu60lFXkp4wFaOLemBCT0y/exec";
   const form = $("#checkout-form");
   if (!form) return;
   const CART = "florys-cart";
@@ -323,7 +325,21 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
         branch: f.get("branch"),
       },
     };
-    console.log("MOCK order (не надсилається магазину):", order);
+    // Надсилання замовлення в Google Таблицю (Apps Script). no-cors + text/plain: без preflight, відповідь не читається
+    if (SHEET_URL.startsWith("https://")) {
+      const lines = cart().map((i) => {
+        const p = byId(i.id), sh = (p.shades || []).find((x) => x.id === i.shade);
+        return `${p.name}${sh ? ` (${sh.name})` : ""} × ${i.qty} шт. (${p.price * i.qty} ₴)`;
+      });
+      fetch(SHEET_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        // формат під існуючий скрипт таблиці: number, total, itemsText, contact{...}, delivery, payment
+        body: JSON.stringify({ number: num, total: r.total, itemsText: lines.join("; "), contact: order.contact, delivery: order.delivery, payment: order.payment }),
+      }).catch((err) => console.warn("Не вдалося надіслати в таблицю:", err));
+    }
+    console.log("Замовлення:", order);
     try {
       localStorage.setItem("florys-last-order", JSON.stringify(order));
       localStorage.removeItem(CART);
