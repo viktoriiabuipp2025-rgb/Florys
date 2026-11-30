@@ -927,7 +927,7 @@
             </div>
             <div class="flex flex-col gap-1">
               <label for="set-promo" class="font-medium">Промокод</label>
-              <select id="set-promo" data-w="promo" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="none">Без промокоду</option><option value="FLORYS10">FLORYS10 — ще −10%</option><option value="WELCOME100">WELCOME100 — −100 ₴</option></select>
+              <input id="set-promo" data-w="promo" type="text" autocomplete="off" maxlength="20" placeholder="Є персональний промокод? Введіть його" aria-describedby="set-promo-error" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base uppercase placeholder:normal-case" />
               <p id="set-promo-error" data-w="promo-error" role="alert" class="text-danger hidden text-sm"></p>
             </div>
             <label class="flex min-h-11 items-center gap-3"><input id="set-account" data-w="account" type="checkbox" class="h-5 w-5" /> Є акаунт Florys (кешбек 5%)</label>
@@ -948,28 +948,23 @@
         </div>
         <div data-widget="gift-budget" class="border-line flex flex-col gap-4 rounded-2xl border bg-white p-4 md:p-6">
           <h3 class="text-xl font-semibold md:text-2xl">Бюджет подарунка</h3>
-          <p class="text-muted text-sm">Вкажіть бюджет і кількість подарунків, а ми підкажемо, що в нього вкладається. Набір із 2–4 товарів можна замовити зі знижкою.</p>
+          <p class="text-muted text-sm">Вкажіть бюджет і типи товарів, а ми підкажемо, що вкладається в подарунок. Набір із 2–4 товарів можна замовити зі знижкою.</p>
           <form data-w="form" novalidate class="flex flex-col gap-3">
             <div class="flex flex-col gap-1">
-              <label for="gift-budget-input" class="font-medium">Загальний бюджет, ₴</label>
+              <label for="gift-budget-input" class="font-medium">Бюджет подарунка, ₴</label>
               <input id="gift-budget-input" data-w="budget" type="number" inputmode="decimal" min="1" max="100000" step="1" required placeholder="наприклад, 3000" aria-describedby="gift-budget-input-error" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base" />
               <p id="gift-budget-input-error" data-w="budget-error" role="alert" class="text-danger hidden text-sm"></p>
             </div>
             <div class="flex flex-col gap-1">
-              <label for="gift-count" class="font-medium">Кількість подарунків</label>
-              <input id="gift-count" data-w="count" type="number" inputmode="decimal" min="1" max="20" step="1" value="3" required aria-describedby="gift-count-error" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base" />
-              <p id="gift-count-error" data-w="count-error" role="alert" class="text-danger hidden text-sm"></p>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label for="gift-pack" class="font-medium">Упаковка (за один подарунок)</label>
+              <label for="gift-pack" class="font-medium">Упаковка</label>
               <select id="gift-pack" data-w="pack" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="0">Без упаковки — 0 ₴</option><option value="30">Крафтова — 30 ₴</option><option value="80">Подарункова коробка — 80 ₴</option></select>
               <p id="gift-pack-error" data-w="pack-error" role="alert" class="text-danger hidden text-sm"></p>
             </div>
-            <div class="flex flex-col gap-1">
-              <label for="gift-cat" class="font-medium">Категорія</label>
-              <select id="gift-cat" data-w="cat" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="all">Будь-яка</option><option value="lips">Губи</option><option value="eyes">Очі</option><option value="face">Обличчя</option><option value="accessories">Аксесуари</option></select>
-              <p id="gift-cat-error" data-w="cat-error" role="alert" class="text-danger hidden text-sm"></p>
-            </div>
+            <fieldset class="flex flex-col"><legend class="font-medium">Що покласти в подарунок</legend>
+              <p class="text-muted text-sm">Поставте галочки навпроти типів товарів, які хочете бачити в боксі.</p>
+              <div data-w="types" class="flex flex-col"></div>
+              <p id="gift-types-error" data-w="types-error" role="alert" class="text-danger hidden text-sm"></p>
+            </fieldset>
             <div class="flex flex-col gap-1">
               <label for="gift-size" class="font-medium">Товарів в одному подарунку</label>
               <select id="gift-size" data-w="size" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="1">1 товар</option><option value="2">2 товари (знижка 5%)</option><option value="3">3 товари (знижка 10%)</option><option value="4">4 товари (знижка 15%)</option></select>

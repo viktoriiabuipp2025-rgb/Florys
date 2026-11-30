@@ -9,6 +9,18 @@
   var FREE_FROM = 2000, SHIP_COST = 70, CASHBACK = 0.05;
   var SET_DISCOUNT = { 2: 5, 3: 10, 4: 15 };               // знижка за кількість товарів у наборі, %
   var PROMOS = { none: { t: 'none', v: 0 }, FLORYS10: { t: 'percent', v: 10 }, WELCOME100: { t: 'fixed', v: 100 } };
+  // Промокоди персональні (список користувачу не показується): діють лише в акаунті, кожен — один раз на акаунт.
+  function readLS(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function promoState(raw) {
+    var code = String(raw == null ? '' : raw).trim().toUpperCase();
+    if (!code) return { ok: true, key: 'none' };
+    if (code === 'NONE' || !HAS(PROMOS, code)) return { ok: false, msg: 'Такого промокоду немає або він недійсний' };
+    var u = readLS('florys-user'), id = u && u.email ? String(u.email).trim().toLowerCase() : '';
+    if (!id) return { ok: false, msg: 'Промокод діє лише в акаунті: увійдіть, щоб його застосувати' };
+    var used = (readLS('florys-promos-used') || {})[id];
+    if (Array.isArray(used) && used.indexOf(code) !== -1) return { ok: false, msg: 'Ви вже використали цей промокод' };
+    return { ok: true, key: code };
+  }
   var PACK = { 0: 0, 30: 30, 80: 80 };                      // дозволені варіанти упаковки, ₴
   var TONES = { cool: 'Холодний', warm: 'Теплий', neutral: 'Нейтральний', olive: 'Оливковий' };
   var THEME_BONUS = 5;                                       // додаткова знижка, якщо набір відповідає умові (колекція / колір), %
@@ -63,6 +75,14 @@
     e.appendChild(document.createTextNode(text)); ul.appendChild(e);
   }
   function wipe(el) { el.textContent = ''; }
+  // Тип товару для вибору в подарунку: за назвою (дані каталогу містять лише великі категорії)
+  var TYPES = [['palette', 'Палетки', /^Палетка/i], ['blush', 'Рум’яна', /^Рум/i], ['highlighter', 'Хайлайтери та ілюмінатори', /хайлайтер|ілюмінатор/i],
+    ['lipstick', 'Помади', /^Помада/i], ['lipcare', 'Креми та дуети для губ', /^(Крем|Дует) для губ/i], ['lippencil', 'Олівці для губ', /^Олівець/i],
+    ['liner', 'Підводки', /підводка/i], ['accessory', 'Аксесуари', /^Кісточка|аксесуар/i]];
+  function typeOf(p) {
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i][2].test(p.name || '')) return { key: TYPES[i][0], label: TYPES[i][1] };
+    return { key: 'other-' + p.category, label: (window.FLORYS && window.FLORYS.cats && window.FLORYS.cats[p.category]) || 'Інше' };
+  }
   // Додавання в кошик через app.js (window.FLORYS_cart); Fail-Safe, якщо кошика на сторінці немає
   function toCart(lines, pct, name, qty) {
     try { return !!(window.FLORYS_cart && window.FLORYS_cart.addSet(lines, pct, name, qty)); }
@@ -129,7 +149,9 @@
     var out = [];
     Object.keys(groups).forEach(function (k) {
       var pool = groups[k].pool.filter(function (e) { return Math.round(e.p.price * (100 - pct) / 100) <= per; })
-        .sort(function (a, b) { return b.p.price - a.p.price; }).slice(0, 14);
+        .sort(function (a, b) { return b.p.price - a.p.price; });
+      var perType = {};                         // по 3 найдорожчі варіанти кожного типу: добір різноманітний і швидкий
+      pool = pool.filter(function (e) { var k = typeOf(e.p).key; perType[k] = (perType[k] || 0) + 1; return perType[k] <= 3; });
       var best = null;
       (function pick(start, chosen, sum) {
         if (chosen.length === size) {
@@ -137,7 +159,11 @@
           if (t <= per && (!best || t > best.total)) best = { entries: chosen.slice(), sum: sum, total: t };
           return;
         }
-        for (var i = start; i < pool.length; i++) { chosen.push(pool[i]); pick(i + 1, chosen, sum + pool[i].p.price); chosen.pop(); }
+        for (var i = start; i < pool.length; i++) {
+          var k = typeOf(pool[i].p).key;        // кожен товар у наборі — іншого типу
+          if (chosen.some(function (c) { return typeOf(c.p).key === k; })) continue;
+          chosen.push(pool[i]); pick(i + 1, chosen, sum + pool[i].p.price); chosen.pop();
+        }
       })(0, [], 0);
       if (best) out.push({ label: groups[k].label, entries: best.entries, sum: best.sum, pct: pct, total: best.total });
     });
@@ -210,8 +236,8 @@
         li(q('out-items'), p.name + (sh ? ' (' + sh.name + ')' : '') + ' — ' + money(p.price), sh && sh.hex);
       });
       Object.keys(slots).forEach(function (k) { if (!q(k).value) { setError(q, k, ''); syncShade(k, null); } });
-      var pk = HAS(PROMOS, q('promo').value) ? q('promo').value : null;
-      setError(q, 'promo', pk ? '' : 'Оберіть промокод зі списку'); if (!pk) errors++;
+      var ps = promoState(q('promo').value), pk = ps.ok ? ps.key : null;
+      setError(q, 'promo', ps.ok ? '' : ps.msg); if (!ps.ok) errors++;
       var needMsg = !errors && prices.length < 2 ? 'Оберіть щонайменше 2 товари, щоб зібрати набір' : '';
       var box = q('set-error'); if (box) { box.textContent = needMsg; box.classList.toggle('hidden', !needMsg); }
       if (errors || needMsg) { dash(); el.notice.textContent = needMsg || 'Виправте поля з помилками.'; return; }
@@ -225,7 +251,7 @@
       current = { lines: lines, pct: r.pct, promo: pk !== 'none' ? pk : '' }; order.disabled = false; wipe(status);
       el.notice.textContent = 'У наборі ' + prices.length + ' ' + 'товари' + (r.pct ? ': знижка за набір ' + r.pct + '%.' : '.');
     }
-    ['palette', 'lips', 'face', 'acc', 'promo'].forEach(function (k) { q(k).addEventListener('change', update); });
+    ['palette', 'lips', 'face', 'acc', 'promo'].forEach(function (k) { q(k).addEventListener(k === 'promo' ? 'input' : 'change', update); });
     if (acc) acc.addEventListener('change', update);
     var f = q('form'); if (f) f.addEventListener('submit', function (e) { e.preventDefault(); });
     update();
@@ -233,15 +259,24 @@
 
   // ---------- 2. Бюджет подарунка ----------
   function initGift(root) {
-    var q = refs(root, ['budget', 'count', 'pack', 'cat', 'size', 'rule', 'out-per', 'out-list'], 'gift-budget');
+    var q = refs(root, ['budget', 'pack', 'types', 'size', 'rule', 'out-per', 'out-list'], 'gift-budget');
     if (!q) return;
     var left = soft(q, 'out-left'), notice = soft(q, 'notice');
     var all = catalog();
-    var CATS = { all: 1, lips: 1, eyes: 1, face: 1, accessories: 1 };
     var RULES = { any: 1, collection: 1, colour: 1 }, SIZES = { 1: 1, 2: 1, 3: 1, 4: 1 };
+    // Типи товарів, які реально є в магазині: список будується з каталогу; користувач ставить галочки
+    var typeList = [];
+    all.forEach(function (p) { var t = typeOf(p); if (!typeList.some(function (x) { return x.key === t.key; })) typeList.push(t); });
+    var box = q('types'); wipe(box);
+    typeList.forEach(function (t) {
+      var lab = document.createElement('label'); lab.className = 'flex min-h-11 items-center gap-3';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'h-5 w-5'; cb.checked = true; cb.value = t.key; cb.setAttribute('data-w', 'type');
+      cb.addEventListener('change', update);
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(t.label)); box.appendChild(lab);
+    });
     var status = document.createElement('p'); status.setAttribute('role', 'status'); status.className = 'text-sm';
     q('out-list').parentNode.appendChild(status);
-    function addRow(text, onClick, label) {   // рядок результату з кнопкою «У кошик»
+    function addRow(text, onClick, label) {   // рядок результату з кнопкою
       var row = document.createElement('li'); row.className = 'flex flex-col gap-2';
       row.appendChild(document.createTextNode(text));
       var b = mkBtn(label, BTN_SM); b.addEventListener('click', onClick); row.appendChild(b);
@@ -249,65 +284,62 @@
     }
     function update() {
       var errors = 0;
-      var b = parseNum(q('budget'), { what: 'бюджет', Min: 'Мінімальний бюджет — 1 ₴', Max: 'Максимальний бюджет — ' + nf.format(MAX_MONEY) + ' ₴', min: 1, max: MAX_MONEY, example: '3000' });
+      var b = parseNum(q('budget'), { what: 'бюджет', Min: 'Мінімальний бюджет — 1 ₴', Max: 'Максимальний бюджет — ' + nf.format(MAX_MONEY) + ' ₴', min: 1, max: MAX_MONEY, example: '1500' });
       setError(q, 'budget', b.ok ? '' : b.msg); if (!b.ok) errors++;
-      var n = parseNum(q('count'), { what: 'кількість подарунків', What: 'Кількість подарунків', Min: 'Потрібен щонайменше 1 подарунок', Max: 'Максимум ' + MAX_GIFTS + ' подарунків', min: 1, max: MAX_GIFTS, integer: true, example: '3' });
-      setError(q, 'count', n.ok ? '' : n.msg); if (!n.ok) errors++;
-      var okPack = HAS(PACK, q('pack').value), okCat = HAS(CATS, q('cat').value);
+      var okPack = HAS(PACK, q('pack').value);
       setError(q, 'pack', okPack ? '' : 'Оберіть упаковку зі списку'); if (!okPack) errors++;
-      setError(q, 'cat', okCat ? '' : 'Оберіть категорію зі списку'); if (!okCat) errors++;
       var okSize = HAS(SIZES, q('size').value), okRule = HAS(RULES, q('rule').value);
       setError(q, 'size', okSize ? '' : 'Оберіть кількість товарів зі списку'); if (!okSize) errors++;
       setError(q, 'rule', okRule ? '' : 'Оберіть умову зі списку'); if (!okRule) errors++;
       var size = okSize ? Number(q('size').value) : 1, rule = okRule ? q('rule').value : 'any';
       if (okSize && okRule && rule !== 'any' && size < 2) { setError(q, 'size', 'Для умови оберіть щонайменше 2 товари в подарунку'); errors++; }
+      var chosen = [].slice.call(box.querySelectorAll('[data-w="type"]:checked')).map(function (c) { return c.value; })
+        .filter(function (k) { return typeList.some(function (t) { return t.key === k; }); });
+      var terr = q('types-error'); if (terr) { terr.textContent = chosen.length ? '' : 'Оберіть хоча б один тип товарів'; terr.classList.toggle('hidden', !!chosen.length); }
+      if (!chosen.length) errors++;
+      else if (size > chosen.length) { if (terr) { terr.textContent = 'Для ' + size + ' різних товарів оберіть щонайменше ' + size + ' типи'; terr.classList.remove('hidden'); } errors++; }
       wipe(q('out-list')); wipe(status); left.textContent = '';
       if (errors) { q('out-per').textContent = '—'; notice.textContent = 'Виправте поля з помилками, щоб побачити підбір.'; return; }
-      var pack = PACK[q('pack').value], cat = q('cat').value;
-      var items = all.filter(function (p) { return cat === 'all' || p.category === cat; });
-      var r = computeGift(b.value, n.value, pack, items);
-      if (size > 1) {                          // подарунок-набір: кілька товарів, можлива умова та знижка
-        if (r.per < 1) { q('out-per').textContent = '0 ₴'; notice.textContent = 'Бюджету замало: тільки на упаковку піде ' + money(pack * n.value) + '.'; return; }
-        q('out-per').textContent = money(r.per);
-        var g = computeGiftSets(r.per, size, rule, items, window.FLORYS && window.FLORYS.collections);
-        if (!g.sets.length) {
-          notice.textContent = rule === 'any' ? 'На ' + size + ' товари в одному подарунку бюджету замало: збільшіть бюджет або зменште кількість товарів.'
-            : 'Не вдалося зібрати набір з ' + size + ' товарів ' + (rule === 'collection' ? 'однієї колекції' : 'однієї колірної гами') + ' у цей бюджет. Спробуйте менше товарів або «Без умови».';
+      var pack = PACK[q('pack').value];
+      var items = all.filter(function (p) { return chosen.indexOf(typeOf(p).key) !== -1; });
+      var budget = b.value - pack;                  // на товари залишається бюджет мінус упаковка
+      if (budget < 1) { q('out-per').textContent = '0 ₴'; notice.textContent = 'Бюджету замало: тільки на упаковку піде ' + money(pack) + '. Збільште бюджет або оберіть простішу упаковку.'; return; }
+      q('out-per').textContent = money(Math.floor(budget));
+      if (size === 1) {                             // один товар: до трьох варіантів, що вкладаються в бюджет
+        var r = computeGift(budget, 1, 0, items);
+        if (!r.fits.length) {
+          notice.textContent = r.cheapest == null ? 'Для обраних типів немає товарів у наявності.' : 'Замало: найдешевший товар з обраних коштує ' + money(r.cheapest) + '. Збільште бюджет щонайменше до ' + money(r.cheapest + pack) + '.';
           return;
         }
-        g.sets.forEach(function (st) {
-          var names = st.entries.map(function (e) { return e.p.name + (e.shade ? ' (' + e.shade.name + ')' : ''); }).join(' + ');
-          addRow((st.label ? st.label + ': ' : '') + names + ' — ' + money(st.total) + ' за подарунок (знижка ' + st.pct + '%)' + (n.value > 1 ? ', разом ' + money(st.total * n.value) : ''), function () {
-            var ok = toCart(st.entries.map(function (e) { return { id: e.p.id, shade: e.shade ? e.shade.id : '' }; }), st.pct, st.label ? 'Подарунковий набір · ' + st.label : 'Подарунковий набір', n.value);
-            say(status, ok, ok ? 'Додано в кошик: ' + n.value + ' × подарунковий набір.' + (pack ? ' Упаковку (' + money(pack) + ') додайте окремо.' : '') : 'Не вдалося додати набір у кошик.');
-          }, 'Замовити набір (' + n.value + ' шт.)');
+        r.fits.forEach(function (p) {
+          addRow(p.name + ' — ' + money(p.price), function () {
+            var sh = inStockShades(p)[0], ok = toCart([{ id: p.id, shade: sh ? sh.id : '' }], 0, 'Подарунок', 1);
+            say(status, ok, ok ? 'Додано в кошик: ' + p.name + '.' : 'Не вдалося додати в кошик.');
+          }, 'У кошик');
         });
-        left.textContent = 'Залишок бюджету при першому варіанті: ' + money(b.value - (g.sets[0].total + pack) * n.value);
-        notice.textContent = 'Подарунків: ' + n.value + ', у кожному ' + size + ' товари' + (rule !== 'any' ? ' (додаткова знижка ' + THEME_BONUS + '% за умову)' : '') + '.';
+        left.textContent = 'Залишок бюджету при першому варіанті: ' + money(b.value - (r.fits[0].price + pack));
+        notice.textContent = pack ? 'Упаковка ' + money(pack) + ' додається окремо.' : '';
         return;
       }
-      if (r.per < 1) {
-        q('out-per').textContent = '0 ₴';
-        notice.textContent = 'Бюджету замало: тільки на упаковку піде ' + money(pack * n.value) + '. Збільште бюджет або оберіть простішу упаковку.';
+      // подарунок-набір: усі товари різних типів, можлива умова та знижка
+      var g = computeGiftSets(Math.floor(budget), size, rule, items, window.FLORYS && window.FLORYS.collections);
+      if (!g.sets.length) {
+        notice.textContent = rule === 'any' ? 'На ' + size + ' різні товари з обраних типів бюджету замало або товарів не вистачає: збільшіть бюджет, додайте типи чи зменште кількість товарів.'
+          : 'Не вдалося зібрати набір з ' + size + ' товарів ' + (rule === 'collection' ? 'однієї колекції' : 'однієї колірної гами') + ' з обраних типів у цей бюджет. Додайте типи, зменште кількість товарів або оберіть «Без умови».';
         return;
       }
-      q('out-per').textContent = money(r.per);
-      if (!r.fits.length) {
-        var need = r.cheapest == null ? null : (r.cheapest + pack) * n.value;
-        notice.textContent = r.cheapest == null ? 'У цій категорії немає товарів у наявності.' : 'На один подарунок замало: найдешевший товар коштує ' + money(r.cheapest) + '. Збільште бюджет щонайменше до ' + money(need) + '.';
-        return;
-      }
-      r.fits.forEach(function (p) {
-        addRow(p.name + ' — ' + money(p.price) + ' (разом ' + money((p.price + pack) * n.value) + ')', function () {
-          var sh = inStockShades(p)[0], ok = toCart([{ id: p.id, shade: sh ? sh.id : '' }], 0, 'Подарунок', n.value);
-          say(status, ok, ok ? 'Додано в кошик: ' + n.value + ' × ' + p.name + '.' : 'Не вдалося додати в кошик.');
-        }, 'У кошик (' + n.value + ' шт.)');
+      g.sets.forEach(function (st) {
+        var names = st.entries.map(function (e) { return e.p.name + (e.shade ? ' (' + e.shade.name + ')' : ''); }).join(' + ');
+        addRow((st.label ? st.label + ': ' : '') + names + ' — ' + money(st.total) + ' (знижка ' + st.pct + '%)', function () {
+          var ok = toCart(st.entries.map(function (e) { return { id: e.p.id, shade: e.shade ? e.shade.id : '' }; }), st.pct, st.label ? 'Подарунковий набір · ' + st.label : 'Подарунковий набір', 1);
+          say(status, ok, ok ? 'Подарунковий набір додано в кошик.' + (pack ? ' Упаковку (' + money(pack) + ') додайте окремо.' : '') : 'Не вдалося додати набір у кошик.');
+        }, 'Замовити набір');
       });
-      left.textContent = 'Залишок бюджету при першому варіанті: ' + money(b.value - (r.fits[0].price + pack) * n.value);
-      notice.textContent = 'Подарунків: ' + n.value + (pack ? ', упаковка ' + money(pack) + ' за кожен.' : '.');
+      left.textContent = 'Залишок бюджету при першому варіанті: ' + money(b.value - (g.sets[0].total + pack));
+      notice.textContent = size + ' різні типи товарів' + (rule !== 'any' ? ', додаткова знижка ' + THEME_BONUS + '% за умову' : '') + '.';
     }
-    q('budget').addEventListener('input', update); q('count').addEventListener('input', update);
-    q('pack').addEventListener('change', update); q('cat').addEventListener('change', update); q('size').addEventListener('change', update); q('rule').addEventListener('change', update);
+    q('budget').addEventListener('input', update);
+    ['pack', 'size', 'rule'].forEach(function (k) { q(k).addEventListener('change', update); });
     var f = q('form'); if (f) f.addEventListener('submit', function (e) { e.preventDefault(); });
     update();
   }
