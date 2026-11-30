@@ -97,9 +97,9 @@
       <article class="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow duration-200 hover:shadow-card focus-within:shadow-card motion-reduce:transition-none">
         <figure class="aspect-[4/3] bg-white"><img src="${p.img}" alt="" width="480" height="360" loading="lazy" class="h-full w-full object-contain" /></figure>
         <div class="flex flex-1 flex-col gap-2 p-4 md:p-6">
-          <div data-tones class="flex flex-wrap gap-1">${[...new Set(toneList(p))].filter((u) => D.tones[u]).map((u) => `<span class="rounded-md bg-tint px-2 py-1 text-sm font-medium">${D.tones[u]}</span>`).join('')}</div>
+          <div data-tones class="flex flex-wrap gap-1">${(p.category === 'accessories' ? [] : [...new Set(toneList(p))]).filter((u) => D.tones[u]).map((u) => `<span class="rounded-md bg-tint px-2 py-1 text-sm font-medium">${D.tones[u]}</span>`).join('')}</div>
           <h3 class="text-xl font-semibold leading-snug md:text-2xl">${p.name}</h3>
-          <p class="text-sm text-muted">Фініш: ${p.finish}</p>
+          ${p.finish ? `<p class="text-sm text-muted">Фініш: ${p.finish}</p>` : ''}
           <div class="mt-auto flex flex-col gap-3 pt-2">
             <p class="text-lg font-semibold"><span class="sr-only">Ціна: </span>${fmt(p.price)}</p>
             ${p.inStock !== false
@@ -244,6 +244,7 @@
       const card = btn.closest('article');
       if (!p || !p.shades || p.shades.length < 2 || !card || card.dataset.shades) return;
       card.dataset.shades = '1';
+      const baseOut = btn.dataset.notify !== undefined;   // картка спочатку «немає в наявності»
       const img = card.querySelector('img'), title = card.querySelector('h3, h4');
       // Контейнер тегів підтону: якщо в розмітці картки немає data-tones (статична картка на головній), знайти його за класами
       let tags = card.querySelector('[data-tones]');
@@ -320,7 +321,7 @@
             fig.append(x);
           }
         }
-        if (tags) {
+        if (tags && p.category !== 'accessories') {
           const list = (s.undertones && s.undertones.length ? s.undertones : p.undertones || []).map(tn);
           tags.innerHTML = [...new Set(list)].filter((u) => D.tones[u]).map((u) => `<span class="rounded-md bg-tint px-2 py-1 text-sm font-medium">${D.tones[u]}</span>`).join('');
         }
@@ -329,11 +330,11 @@
           SEL.forEach((c) => d.firstChild.classList.toggle(c, k === i));
         });
         btn.dataset.shade = s.id;
-        if (btn.dataset.add !== undefined) {
-          const out = s.inStock === false;
-          btn.disabled = out;
-          btn.textContent = out ? 'Немає в наявності' : 'Додати в кошик';
-          btn.classList.toggle('opacity-60', out);
+        if (btn.dataset.add !== undefined || btn.dataset.notify !== undefined) {
+          const out = baseOut || s.inStock === false; // товар або відтінок немає: кнопка стає «Повідомити про наявність»
+          if (out) { delete btn.dataset.add; btn.dataset.notify = p.id; } else { delete btn.dataset.notify; btn.dataset.add = p.id; }
+          btn.textContent = out ? 'Повідомити про наявність' : 'Додати в кошик';
+          btn.setAttribute('aria-label', `${out ? 'Повідомити про наявність' : 'Додати в кошик'}: ${p.name}, ${s.name}`);
         }
       }
       btn.parentElement.parentElement.insertBefore(row, btn.parentElement);
@@ -360,6 +361,88 @@
     });
   }
 
+  /* ---------- Повідомити про наявність ---------- */
+  // MOCK без сервера: заявка зберігається в localStorage і надсилається в Google Таблицю (рядок із номером NOTIFY-…).
+  // Лист чи SMS автоматично не надсилаються: про появу товару повідомляє менеджер за таблицею.
+  const NOTIFY_KEY = 'florys-notify';
+  const SHEET_URL = 'https://script.google.com/macros/s/AKfycbzpqErMJMcMYMY4IZN1FBa0cJ6Udc5nD19Km-WIJqGwDUBu60lFXkp4wFaOLemBCT0y/exec';
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const readLS = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  // Повертає { ok, value } або { ok:false, msg }: email або український телефон
+  function parseContact(raw) {
+    const v = String(raw || '').trim();
+    if (!v) return { ok: false, msg: 'Вкажіть email або номер телефону' };
+    if (v.includes('@')) return EMAIL_RE.test(v) && v.length <= 120 ? { ok: true, value: v.toLowerCase(), kind: 'email' } : { ok: false, msg: 'Перевірте email, наприклад name@example.com' };
+    if (/[^\d+()\s-]/.test(v)) return { ok: false, msg: 'У номері телефону лише цифри, +, дужки та дефіс' };
+    const d = v.replace(/\D/g, '');
+    if (!/^(380\d{9}|0\d{9})$/.test(d)) return { ok: false, msg: 'Введіть номер у форматі +380501234567 або 0501234567' };
+    return { ok: true, value: '+' + (d.length === 10 ? '38' + d : d), kind: 'phone' };
+  }
+  let notifyDlg = null;
+  function openNotify(id, shadeId) {
+    const p = byId(id);
+    if (!p) { announce('Не вдалося знайти товар'); return; }
+    const sh = (p.shades || []).find((x) => x.id === shadeId);
+    const what = p.name + (sh ? ` (${sh.name})` : '');
+    if (!notifyDlg) {
+      notifyDlg = document.createElement('dialog');
+      notifyDlg.className = 'w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-white p-6 text-dark backdrop:bg-black/40';
+      notifyDlg.setAttribute('aria-labelledby', 'notify-title');
+      notifyDlg.innerHTML = `<form method="dialog" novalidate id="notify-form" class="flex flex-col gap-4">
+        <h2 id="notify-title" class="text-xl font-semibold">Повідомити про наявність</h2>
+        <p id="notify-what" class="text-muted"></p>
+        <div class="flex flex-col gap-1">
+          <label for="notify-contact" class="font-medium">Email або телефон</label>
+          <input id="notify-contact" type="text" inputmode="email" autocomplete="email" maxlength="120" placeholder="name@example.com або +380501234567" aria-describedby="notify-error" class="min-h-11 w-full rounded-lg border border-input-border bg-white px-3 text-base" />
+          <p id="notify-error" role="alert" class="hidden text-sm text-danger"></p>
+        </div>
+        <p id="notify-done" role="status" class="hidden font-medium text-primary"></p>
+        <div class="flex flex-wrap gap-3">
+          <button type="submit" id="notify-send" class="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-primary px-4 font-semibold text-white transition-colors hover:bg-primary-hover">Повідомити мене</button>
+          <button type="button" id="notify-close" class="${OUT} !w-auto flex-1">Закрити</button>
+        </div></form>`;
+      document.body.append(notifyDlg);
+      const f = notifyDlg.querySelector('#notify-form'), inp = notifyDlg.querySelector('#notify-contact');
+      const err = notifyDlg.querySelector('#notify-error'), done = notifyDlg.querySelector('#notify-done');
+      notifyDlg.querySelector('#notify-close').addEventListener('click', () => notifyDlg.close());
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const r = parseContact(inp.value), d = notifyDlg.dataset;
+        err.textContent = r.ok ? '' : r.msg; err.classList.toggle('hidden', r.ok);
+        inp.toggleAttribute('aria-invalid', !r.ok);
+        if (!r.ok) { inp.focus(); return; }
+        const list = Array.isArray(readLS(NOTIFY_KEY)) ? readLS(NOTIFY_KEY) : [];
+        if (list.some((x) => x.id === d.id && x.shade === d.shade && x.contact === r.value)) {
+          done.textContent = 'Ви вже підписані на цей товар. Ми повідомимо, щойно він з’явиться.';
+        } else {
+          list.push({ id: d.id, shade: d.shade, contact: r.value, date: new Date().toISOString() });
+          try { localStorage.setItem(NOTIFY_KEY, JSON.stringify(list)); } catch {}
+          if (SHEET_URL.startsWith('https://')) {
+            fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ number: 'NOTIFY-' + Date.now().toString(36).toUpperCase(), total: 0, itemsText: 'ПОВІДОМИТИ ПРО НАЯВНІСТЬ: ' + d.what,
+                contact: { name: 'Сповіщення про наявність', phone: r.value, nick: '', city: '', branch: '' }, delivery: '', payment: '' }) })
+              .catch((x) => console.warn('Не вдалося надіслати заявку:', x));
+          }
+          done.textContent = 'Дякуємо! Ми повідомимо на ' + r.value + ', щойно товар з’явиться.';
+        }
+        done.classList.remove('hidden');
+        announce(done.textContent);
+        notifyDlg.querySelector('#notify-send').hidden = true;
+        notifyDlg.querySelector('#notify-close').focus();
+      });
+    }
+    const u = readLS('florys-user'), inp = notifyDlg.querySelector('#notify-contact');
+    Object.assign(notifyDlg.dataset, { id, shade: shadeId || '', what });
+    notifyDlg.querySelector('#notify-what').textContent = what;
+    inp.value = u && u.email ? u.email : '';
+    notifyDlg.querySelector('#notify-error').classList.add('hidden');
+    notifyDlg.querySelector('#notify-done').classList.add('hidden');
+    notifyDlg.querySelector('#notify-send').hidden = false;
+    inp.removeAttribute('aria-invalid');
+    if (typeof notifyDlg.showModal === 'function') notifyDlg.showModal(); else notifyDlg.setAttribute('open', '');
+    inp.focus();
+  }
+
   window.FLORYS_initShades = initShades;
   document.addEventListener('DOMContentLoaded', () => {
     initHeader(); updateCount(); initCatalog(); initCartPage(); initShades();
@@ -367,7 +450,8 @@
     document.addEventListener('click', (e) => {
       const a = e.target.closest('[data-add]');
       if (a && !a.disabled) addToCart(a.dataset.add, a.dataset.shade || '');
-      if (e.target.closest('[data-notify]')) announce('Сповіщення про наявність буде доступне пізніше');
+      const n = e.target.closest('[data-notify]');
+      if (n) openNotify(n.dataset.notify, n.dataset.shade || '');
     });
   });
 })();
