@@ -896,6 +896,130 @@
         </div>
       </section>
 
+      <!-- TOOLS: три інтерактивні віджети (лаб. 11), логіка в js/widgets.js -->
+      <section id="tools" aria-labelledby="tools-title" class="mx-auto max-w-[1200px] scroll-mt-20 px-4 py-8 md:px-8 md:py-12">
+        <h2 id="tools-title" class="font-display text-2xl font-semibold md:text-3xl lg:text-4xl">Інструменти Florys</h2>
+        <p class="text-muted mt-2 mb-6">Зберіть набір, підберіть подарунок або відтінок за підтоном</p>
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div data-widget="set-builder" class="border-line flex flex-col gap-4 rounded-2xl border bg-white p-4 md:p-6">
+          <h3 class="text-xl font-semibold md:text-2xl">Збери свій набір</h3>
+          <p class="text-muted text-sm">Оберіть 2–4 товари: чим більше в наборі, тим більша знижка.</p>
+          <form data-w="form" novalidate class="flex flex-col gap-3">
+            <div class="flex flex-col gap-1">
+              <label for="set-palette" class="font-medium">Палетка або тіні</label>
+              <select id="set-palette" data-w="palette" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"></select>
+              <p id="set-palette-error" data-w="palette-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="set-lips" class="font-medium">Помада або гліттер для губ</label>
+              <select id="set-lips" data-w="lips" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"></select>
+              <p id="set-lips-error" data-w="lips-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="set-face" class="font-medium">Рум’яна, хайлайтер, обличчя</label>
+              <select id="set-face" data-w="face" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"></select>
+              <p id="set-face-error" data-w="face-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="set-acc" class="font-medium">Аксесуар</label>
+              <select id="set-acc" data-w="acc" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"></select>
+              <p id="set-acc-error" data-w="acc-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="set-promo" class="font-medium">Промокод</label>
+              <select id="set-promo" data-w="promo" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="none">Без промокоду</option><option value="FLORYS10">FLORYS10 — ще −10%</option><option value="WELCOME100">WELCOME100 — −100 ₴</option></select>
+              <p id="set-promo-error" data-w="promo-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <label class="flex min-h-11 items-center gap-3"><input id="set-account" data-w="account" type="checkbox" class="h-5 w-5" /> Є акаунт Florys (кешбек 5%)</label>
+            <p id="set-error" data-w="set-error" role="alert" class="text-danger hidden text-sm"></p>
+          </form>
+          <div aria-live="polite" class="bg-tint flex flex-col gap-2 rounded-2xl p-4">
+            <ul data-w="out-items" class="text-sm"></ul>
+            <dl class="flex flex-col gap-1 text-sm">
+              <div class="flex justify-between gap-4"><dt>Сума товарів</dt><dd data-w="out-sub">—</dd></div>
+              <div class="flex justify-between gap-4"><dt>Знижка за набір</dt><dd data-w="out-set">—</dd></div>
+              <div class="flex justify-between gap-4"><dt>Промокод</dt><dd data-w="out-promo">—</dd></div>
+              <div class="flex justify-between gap-4"><dt>Доставка</dt><dd data-w="out-ship">—</dd></div>
+              <div class="border-line flex justify-between gap-4 border-t pt-2 text-lg font-semibold"><dt>До сплати</dt><dd data-w="out-total">—</dd></div>
+            </dl>
+            <p data-w="out-cashback" class="text-muted text-sm"></p>
+            <p data-w="notice" class="text-muted text-sm"></p>
+          </div>
+        </div>
+        <div data-widget="gift-budget" class="border-line flex flex-col gap-4 rounded-2xl border bg-white p-4 md:p-6">
+          <h3 class="text-xl font-semibold md:text-2xl">Бюджет подарунка</h3>
+          <p class="text-muted text-sm">Вкажіть бюджет і кількість подарунків, а ми підкажемо, що в нього вкладається. Набір із 2–4 товарів можна замовити зі знижкою.</p>
+          <form data-w="form" novalidate class="flex flex-col gap-3">
+            <div class="flex flex-col gap-1">
+              <label for="gift-budget-input" class="font-medium">Загальний бюджет, ₴</label>
+              <input id="gift-budget-input" data-w="budget" type="number" inputmode="decimal" min="1" max="100000" step="1" required placeholder="наприклад, 3000" aria-describedby="gift-budget-input-error" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base" />
+              <p id="gift-budget-input-error" data-w="budget-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="gift-count" class="font-medium">Кількість подарунків</label>
+              <input id="gift-count" data-w="count" type="number" inputmode="decimal" min="1" max="20" step="1" value="3" required aria-describedby="gift-count-error" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base" />
+              <p id="gift-count-error" data-w="count-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="gift-pack" class="font-medium">Упаковка (за один подарунок)</label>
+              <select id="gift-pack" data-w="pack" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="0">Без упаковки — 0 ₴</option><option value="30">Крафтова — 30 ₴</option><option value="80">Подарункова коробка — 80 ₴</option></select>
+              <p id="gift-pack-error" data-w="pack-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="gift-cat" class="font-medium">Категорія</label>
+              <select id="gift-cat" data-w="cat" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="all">Будь-яка</option><option value="lips">Губи</option><option value="eyes">Очі</option><option value="face">Обличчя</option><option value="accessories">Аксесуари</option></select>
+              <p id="gift-cat-error" data-w="cat-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="gift-size" class="font-medium">Товарів в одному подарунку</label>
+              <select id="gift-size" data-w="size" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="1">1 товар</option><option value="2">2 товари (знижка 5%)</option><option value="3">3 товари (знижка 10%)</option><option value="4">4 товари (знижка 15%)</option></select>
+              <p id="gift-size-error" data-w="size-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="gift-rule" class="font-medium">Умова набору</label>
+              <select id="gift-rule" data-w="rule" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="any">Без умови</option><option value="collection">Усі з однієї колекції (ще −5%)</option><option value="colour">Одна колірна гама (ще −5%)</option></select>
+              <p id="gift-rule-error" data-w="rule-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+          </form>
+          <div aria-live="polite" class="bg-tint flex flex-col gap-2 rounded-2xl p-4">
+            <p class="text-sm"><span class="text-muted">На один подарунок: </span><strong data-w="out-per">—</strong></p>
+            <ul data-w="out-list" class="flex flex-col gap-1 text-sm"></ul>
+            <p data-w="out-left" class="text-muted text-sm"></p>
+            <p data-w="notice" class="text-muted text-sm"></p>
+          </div>
+        </div>
+        <div data-widget="shade-finder" class="border-line flex flex-col gap-4 rounded-2xl border bg-white p-4 md:p-6">
+          <h3 class="text-xl font-semibold md:text-2xl">Підбір за підтоном</h3>
+          <p class="text-muted text-sm">Оберіть підтон шкіри та категорію, а віджет покаже підходящі відтінки.</p>
+          <form data-w="form" novalidate class="flex flex-col gap-3">
+            <fieldset class="flex flex-col"><legend class="font-medium">Підтон шкіри</legend>
+              <p data-w="tone-error" role="alert" class="text-danger hidden text-sm"></p>
+              <label class="flex min-h-11 items-center gap-3"><input type="radio" name="shade-tone" value="cool" data-w="tone"  class="h-5 w-5" /> Холодний</label>
+              <label class="flex min-h-11 items-center gap-3"><input type="radio" name="shade-tone" value="warm" data-w="tone" checked class="h-5 w-5" /> Теплий</label>
+              <label class="flex min-h-11 items-center gap-3"><input type="radio" name="shade-tone" value="neutral" data-w="tone"  class="h-5 w-5" /> Нейтральний</label>
+              <label class="flex min-h-11 items-center gap-3"><input type="radio" name="shade-tone" value="olive" data-w="tone"  class="h-5 w-5" /> Оливковий</label>
+            </fieldset>
+            <div class="flex flex-col gap-1">
+              <label for="shade-cat" class="font-medium">Категорія</label>
+              <select id="shade-cat" data-w="cat" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base"><option value="all">Будь-яка</option><option value="lips">Губи</option><option value="eyes">Очі</option><option value="face">Обличчя</option></select>
+              <p id="shade-cat-error" data-w="cat-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="shade-max" class="font-medium">Максимальна ціна, ₴ (необов’язково)</label>
+              <input id="shade-max" data-w="max" type="number" inputmode="decimal" min="1" max="100000" step="1" placeholder="без обмеження" aria-describedby="shade-max-error" class="border-input-border min-h-11 w-full rounded-lg border bg-white px-3 text-base" />
+              <p id="shade-max-error" data-w="max-error" role="alert" class="text-danger hidden text-sm"></p>
+            </div>
+          </form>
+          <div aria-live="polite" class="bg-tint flex flex-col gap-2 rounded-2xl p-4">
+            <p class="text-sm"><span class="text-muted">Знайдено: </span><strong data-w="out-count">—</strong></p>
+            <ul data-w="out-list" class="flex flex-col gap-2 text-sm"></ul>
+            <a data-w="out-link" href="catalog.html" class="text-primary text-sm underline underline-offset-4">Дивитись усі в каталозі</a>
+            <p data-w="notice" class="text-muted text-sm"></p>
+          </div>
+        </div>
+        </div>
+      </section>
+
       <!-- REVIEWS -->
       <section
         id="reviews"
@@ -1337,6 +1461,7 @@
     <script src="https://cdn.jsdelivr.net/npm/typed.js@2.1.0/dist/typed.umd.js"></script>
     <script src="js/data.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/widgets.js"></script>
     <script src="js/color-test.js"></script>
     <script src="js/main.js"></script>
   </body>

@@ -1,7 +1,10 @@
 /* Оформлення замовлення Florys (демо: замовлення поки не передається магазину) */
 const FREE_FROM = 2000;
 // Промокоди: заповніть, коли визначите тип знижки. Приклад: 'FLORYS10': { type: 'percent', value: 10 }
-const PROMOS = {};
+const PROMOS = {
+  FLORYS10: { type: 'percent', value: 10 },
+  WELCOME100: { type: 'fixed', value: 100 },
+};
 
 // Підсумки: знижка за промокодом, кешбек, безкоштовна доставка
 function calc(subtotal, promo, cashback) {
@@ -101,8 +104,10 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
   let promo = null,
     cashback = 0;
   const cart = () => (read(CART) || []).filter((i) => byId(i.id));
+  // Ціна одиниці з урахуванням знижки набору (i.disc, %)
+  const unit = (i, p) => (i.disc ? Math.round((p.price * (100 - i.disc)) / 100) : p.price);
   const subtotal = () =>
-    cart().reduce((s, i) => s + byId(i.id).price * i.qty, 0);
+    cart().reduce((s, i) => s + unit(i, byId(i.id)) * i.qty, 0);
   const OUT =
     "inline-flex min-h-11 items-center justify-center rounded-xl border-[1.5px] border-dark px-4 text-base font-semibold text-dark transition-colors hover:bg-tint active:bg-line motion-reduce:transition-none";
 
@@ -118,7 +123,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
           sh = (p.shades || []).find((s) => s.id === i.shade);
         return `<li class="flex items-center gap-3">
       <span class="relative shrink-0"><img src="${sh ? sh.img : p.img}" alt="" width="64" height="80" class="h-20 w-16 rounded-lg bg-tint object-cover" /><span class="absolute -right-2 -top-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-dark px-1 text-sm text-white" aria-label="Кількість: ${i.qty}">${i.qty}</span></span>
-      <span class="flex-1">${p.name}${sh ? `<span class="block text-sm text-muted">${sh.name}</span>` : ""}</span><span class="font-medium">${fmt(p.price * i.qty)}</span></li>`;
+      <span class="flex-1">${p.name}${sh ? `<span class="block text-sm text-muted">${sh.name}</span>` : ""}${i.set ? `<span class="block text-sm text-muted">${i.setName} · −${i.disc}%</span>` : ""}</span><span class="font-medium">${fmt(unit(i, p) * i.qty)}</span></li>`;
       })
       .join("");
     $("#sum-subtotal").textContent = fmt(sub);
@@ -147,14 +152,33 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     $("#recs-box").classList.toggle("hidden", rec.length === 0);
   }
 
-  // Промокод
-  $("#promo-apply").addEventListener("click", () => {
-    const code = $("#promo").value.trim().toUpperCase(),
-      msg = $("#promo-msg"),
-      ok = Boolean(PROMOS[code]);
-    promo = ok ? PROMOS[code] : null;
-    msg.textContent = ok ? "Промокод застосовано" : "Промокод не знайдено";
+  // Промокод: видається персонально, діє лише в акаунті, кожен код — один раз на акаунт, у замовленні — лише один код.
+  // MOCK: облік використаних кодів у localStorage; у справжньому магазині це перевіряє сервер.
+  const USED = "florys-promos-used";
+  const acct = () => (user && user.email ? String(user.email).trim().toLowerCase() : "");
+  const usedCodes = () => { const m = read(USED) || {}; return Array.isArray(m[acct()]) ? m[acct()] : []; };
+  const markUsed = (code) => {
+    try { const m = read(USED) || {}; m[acct()] = [...new Set([...(m[acct()] || []), code])]; localStorage.setItem(USED, JSON.stringify(m)); } catch {}
+  };
+  let promoCode = "";
+  const promoMsg = (text, ok) => {
+    const msg = $("#promo-msg");
+    msg.textContent = text;
     msg.className = `mt-2 text-sm font-medium ${ok ? "text-primary" : "text-danger"}`;
+  };
+  $("#promo-apply").addEventListener("click", () => {
+    if (promoCode) {                                   // уже застосовано: кнопка знімає код
+      promo = null; promoCode = ""; $("#promo").value = ""; $("#promo").disabled = false;
+      $("#promo-apply").textContent = "Застосувати"; promoMsg("Промокод скасовано", true); render(); return;
+    }
+    const code = $("#promo").value.trim().toUpperCase();
+    if (!code) return promoMsg("Введіть промокод", false);
+    if (!user) return promoMsg("Промокод діє лише в акаунті: увійдіть, щоб його застосувати", false);
+    if (!Object.prototype.hasOwnProperty.call(PROMOS, code)) return promoMsg("Такого промокоду немає або він недійсний", false);
+    if (usedCodes().includes(code)) return promoMsg("Ви вже використали цей промокод", false);
+    promo = PROMOS[code]; promoCode = code;
+    $("#promo").disabled = true; $("#promo-apply").textContent = "Скасувати";
+    promoMsg("Промокод застосовано. У замовленні діє лише один промокод", true);
     render();
   });
   // Кешбек (демо: баланс із профілю, якщо користувач увійшов)
@@ -329,7 +353,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     if (SHEET_URL.startsWith("https://")) {
       const lines = cart().map((i) => {
         const p = byId(i.id), sh = (p.shades || []).find((x) => x.id === i.shade);
-        return `${p.name}${sh ? ` (${sh.name})` : ""} × ${i.qty} шт. (${p.price * i.qty} ₴)`;
+        return `${p.name}${sh ? ` (${sh.name})` : ""}${i.set ? ` [${i.setName} −${i.disc}%]` : ""} × ${i.qty} шт. (${unit(i, p) * i.qty} ₴)`;
       });
       fetch(SHEET_URL, {
         method: "POST",
@@ -339,6 +363,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
         body: JSON.stringify({ number: num, total: r.total, itemsText: lines.join("; "), contact: order.contact, delivery: order.delivery, payment: order.payment }),
       }).catch((err) => console.warn("Не вдалося надіслати в таблицю:", err));
     }
+    if (promoCode && r.disc > 0) markUsed(promoCode);   // код «згорає» для цього акаунта
     console.log("Замовлення:", order);
     try {
       localStorage.setItem("florys-last-order", JSON.stringify(order));

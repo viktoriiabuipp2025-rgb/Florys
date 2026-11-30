@@ -28,7 +28,27 @@
     $('#cart-link')?.setAttribute('aria-label', `Кошик, товарів: ${n}`);
   }
   // Рядок кошика = товар + обраний відтінок
-  const same = (i, id, shade) => i.id === id && (i.shade || '') === (shade || '');
+  const same = (i, id, shade, set) => i.id === id && (i.shade || '') === (shade || '') && (i.set || '') === (set || '');
+  // Ціна одиниці: у рядку набору діє знижка i.disc (%), звичайний рядок — повна ціна
+  const unit = (i, p) => (i.disc ? Math.round((p.price * (100 - i.disc)) / 100) : p.price);
+  // Додати готовий набір (з віджетів): lines = [{id, shade}], disc — % знижки, qty — кількість наборів
+  function addSet(lines, disc, name, qty) {
+    const n = Number.isInteger(qty) && qty > 0 ? qty : 1;
+    const pct = Number.isFinite(disc) && disc > 0 && disc < 100 ? disc : 0;
+    const ok = (Array.isArray(lines) ? lines : []).filter((l) => l && byId(l.id));
+    if (!ok.length) return false;                       // Fail-Safe: порожній або хибний набір не додаємо
+    const c = getCart();
+    if (!pct) {                                         // без знижки це звичайні рядки кошика (можна змінювати кількість)
+      ok.forEach((l) => { const it = c.find((i) => same(i, l.id, l.shade, '')); it ? (it.qty += n) : c.push({ id: l.id, shade: l.shade || '', qty: n }); });
+      setCart(c); announce(`Додано в кошик, товарів: ${ok.length}`); return true;
+    }
+    const set = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    ok.forEach((l) => c.push({ id: l.id, shade: l.shade || '', qty: n, disc: pct, set, setName: String(name || 'Набір') }));
+    setCart(c);
+    announce(`Набір додано в кошик, товарів: ${ok.length}`);
+    return true;
+  }
+  window.FLORYS_cart = { addSet, unit };
   const shadeOf = (i) => (byId(i.id)?.shades || []).find((s) => s.id === i.shade) || null;
   function addToCart(id, shade) {
     const c = getCart(), it = c.find((i) => same(i, id, shade));
@@ -149,38 +169,44 @@
       $('#cart-content').classList.toggle('hidden', items.length === 0);
       $('#cart-content').classList.toggle('lg:grid', items.length > 0);
       list.innerHTML = items.map((i) => {
-        const p = byId(i.id), sh = shadeOf(i), key = `${i.id}|${i.shade || ''}`, B = 'inline-flex h-11 w-11 items-center justify-center rounded-lg border border-input-border text-xl transition-colors hover:bg-tint';
+        const p = byId(i.id), sh = shadeOf(i), key = `${i.id}|${i.shade || ''}|${i.set || ''}`, u = unit(i, p), B = 'inline-flex h-11 w-11 items-center justify-center rounded-lg border border-input-border text-xl transition-colors hover:bg-tint';
         return `<li class="flex gap-4 rounded-2xl border border-line bg-white p-4 md:p-6">
           <img src="${sh ? sh.img : p.img}" alt="" width="96" height="120" class="h-28 w-24 rounded-lg bg-tint object-cover" />
           <div class="flex flex-1 flex-col gap-2">
             <h2 class="text-lg font-semibold">${p.name}</h2>
             ${sh ? `<p class="text-sm text-muted">Відтінок: ${sh.name}</p>` : ''}
-            <p class="text-muted">${fmt(p.price)}</p>
+            ${i.set ? `<p class="text-sm"><span class="rounded-full bg-tint px-2 py-0.5 font-medium">${i.setName} · −${i.disc}%</span></p>` : ''}
+            <p class="text-muted">${i.disc ? `<s>${fmt(p.price)}</s> ${fmt(u)}` : fmt(p.price)}</p>
             <div class="mt-auto flex flex-wrap items-center gap-3">
-              <div class="flex items-center gap-2">
+              ${i.set ? `<span>Кількість: ${i.qty}</span>
+              <button type="button" data-remove-set="${i.set}" class="min-h-11 rounded px-2 text-primary underline underline-offset-4">Видалити весь набір</button>` : `<div class="flex items-center gap-2">
                 <button type="button" data-dec="${key}" aria-label="Зменшити кількість: ${p.name}${sh ? `, ${sh.name}` : ''}" class="${B}">−</button>
                 <span class="min-w-8 text-center" aria-label="Кількість">${i.qty}</span>
                 <button type="button" data-inc="${key}" aria-label="Збільшити кількість: ${p.name}${sh ? `, ${sh.name}` : ''}" class="${B}">+</button>
               </div>
-              <button type="button" data-remove="${key}" class="min-h-11 rounded px-2 text-primary underline underline-offset-4">Видалити</button>
-              <p class="ml-auto text-lg font-semibold">${fmt(p.price * i.qty)}</p>
+              <button type="button" data-remove="${key}" class="min-h-11 rounded px-2 text-primary underline underline-offset-4">Видалити</button>`}
+              <p class="ml-auto text-lg font-semibold">${fmt(u * i.qty)}</p>
             </div>
           </div>
         </li>`;
       }).join('');
-      const total = items.reduce((s, i) => s + byId(i.id).price * i.qty, 0);
+      const total = items.reduce((s, i) => s + unit(i, byId(i.id)) * i.qty, 0);
       $('#cart-total').textContent = fmt(total);
       updateShipping(total, items.length > 0);
     };
     document.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-inc],[data-dec],[data-remove]');
+      const b = e.target.closest('[data-inc],[data-dec],[data-remove],[data-remove-set]');
       if (!b) return;
-      const [id, shade = ''] = (b.dataset.inc || b.dataset.dec || b.dataset.remove).split('|');
+      if (b.dataset.removeSet) {                          // набір видаляється цілком, щоб знижка не «осиротіла»
+        setCart(getCart().filter((i) => i.set !== b.dataset.removeSet)); announce('Набір видалено з кошика'); render(); return;
+      }
+      const [id, shade = '', set = ''] = (b.dataset.inc || b.dataset.dec || b.dataset.remove).split('|');
       let c = getCart();
-      const it = c.find((i) => same(i, id, shade));
+      const it = c.find((i) => same(i, id, shade, set));
+      if (!it) return;
       if (b.dataset.inc) it.qty++;
       if (b.dataset.dec) it.qty = Math.max(1, it.qty - 1);
-      if (b.dataset.remove) { c = c.filter((i) => !same(i, id, shade)); announce('Товар видалено з кошика'); }
+      if (b.dataset.remove) { c = c.filter((i) => !same(i, id, shade, set)); announce('Товар видалено з кошика'); }
       setCart(c); render();
     });
     render();
