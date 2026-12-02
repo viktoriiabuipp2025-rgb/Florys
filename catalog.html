@@ -3,26 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="js/theme.js"></script>
     <title>Каталог — Florys</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/theme.css" />
     <script>
       tailwind.config = {
         theme: {
           extend: {
             colors: {
-              page: '#FDFBF9',
-              tint: '#F7E8E6',
-              line: '#E8D5D0',
-              dark: '#5C3A42',
-              muted: '#7A5C63',
-              primary: '#9C4E62',
-              'primary-hover': '#843F52',
-              warning: '#8A5A00',
-              'input-border': '#8A6F78',
+              page: 'rgb(var(--c-page) / <alpha-value>)',
+              tint: 'rgb(var(--c-tint) / <alpha-value>)',
+              line: 'rgb(var(--c-line) / <alpha-value>)',
+              dark: 'rgb(var(--c-dark) / <alpha-value>)',
+              muted: 'rgb(var(--c-muted) / <alpha-value>)',
+              primary: 'rgb(var(--c-primary) / <alpha-value>)',
+              'primary-hover': 'rgb(var(--c-primary-hover) / <alpha-value>)',
+              warning: 'rgb(var(--c-warning) / <alpha-value>)', danger: 'rgb(var(--c-danger) / <alpha-value>)',
+              'input-border': 'rgb(var(--c-input-border) / <alpha-value>)',
             },
             fontFamily: {
               display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
@@ -308,11 +310,7 @@
       <details class="rounded-xl border border-line bg-white p-3 lg:hidden"><summary class="flex min-h-11 cursor-pointer list-none items-center font-semibold">Колекції та категорії</summary><div class="mt-2"><nav aria-labelledby="sm-c"><h2 id="sm-c" class="mb-2 text-lg font-semibold">Колекції</h2>
 <ul><li><a href="catalog.html?collection=collection-1" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Little Angel</a></li>
 <li><a href="catalog.html?collection=collection-2" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Bunny Garden</a></li>
-<li><a href="catalog.html?collection=collection-3" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Swan Ballet</a></li>
-<li><a href="catalog.html?collection=collection-4" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Snow Ballet</a></li>
-<li><a href="catalog.html?collection=collection-5" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">The Sweetie Bear</a></li>
-<li><a href="catalog.html?collection=collection-6" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Knight Unicorn</a></li>
-</ul></nav>
+<li><a href="catalog.html?collection=new" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Swan Ballet</a></li></ul></nav>
 <nav aria-labelledby="sm-k" class="mt-6"><h2 id="sm-k" class="mb-2 text-lg font-semibold">Категорії</h2>
 <ul><li><a href="catalog.html" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Усі товари</a></li><li><a href="catalog.html?category=lips" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Губи</a></li>
 <li><a href="catalog.html?category=eyes" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Очі</a></li>
@@ -323,10 +321,7 @@
       <div class="hidden lg:block"><nav aria-labelledby="lg-c"><h2 id="lg-c" class="mb-2 text-lg font-semibold">Колекції</h2>
 <ul><li><a href="catalog.html?collection=collection-1" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Little Angel</a></li>
 <li><a href="catalog.html?collection=collection-2" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Bunny Garden</a></li>
-<li><a href="catalog.html?collection=collection-3" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Swan Ballet</a></li>
-<li><a href="catalog.html?collection=collection-4" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Snow Ballet</a></li>
-<li><a href="catalog.html?collection=collection-5" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">The Sweetie Bear</a></li>
-<li><a href="catalog.html?collection=collection-6" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Knight Unicorn</a></li></ul></nav>
+<li><a href="catalog.html?collection=new" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Swan Ballet</a></li></ul></nav>
 <nav aria-labelledby="lg-k" class="mt-6"><h2 id="lg-k" class="mb-2 text-lg font-semibold">Категорії</h2>
 <ul><li><a href="catalog.html" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Усі товари</a></li><li><a href="catalog.html?category=lips" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Губи</a></li>
 <li><a href="catalog.html?category=eyes" class="flex min-h-11 items-center rounded-lg px-3 transition-colors hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">Очі</a></li>

@@ -1,0 +1,76 @@
+/* Теми Florys: світла (за замовчуванням) і темна. Усі кольори Tailwind беруться зі змінних (див. tailwind.config на сторінках:
+   page: 'rgb(var(--c-page) / <alpha-value>)' тощо). Тема вмикається атрибутом <html data-theme="dark"> (js/theme.js). */
+:root {
+  --c-page: 253 251 249;          /* #FDFBF9 */
+  --c-tint: 247 232 230;          /* #F7E8E6 */
+  --c-line: 232 213 208;          /* #E8D5D0 */
+  --c-dark: 92 58 66;             /* #5C3A42 */
+  --c-muted: 122 92 99;           /* #7A5C63 */
+  --c-primary: 156 78 98;         /* #9C4E62 */
+  --c-primary-hover: 132 63 82;   /* #843F52 */
+  --c-warning: 138 90 0;          /* #8A5A00 */
+  --c-danger: 166 58 58;          /* #A63A3A */
+  --c-input-border: 138 111 120;  /* #8A6F78 */
+  --c-surface: 255 255 255;       /* фон «білих» карток і полів */
+  --c-on-primary: 255 255 255;    /* колір тексту на кнопках primary */
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;             /* темні скролбари та нативні елементи форм */
+  --c-page: 24 18 20;             /* #181214 */
+  --c-tint: 40 30 34;             /* #281E22 */
+  --c-line: 74 56 63;             /* #4A383F */
+  --c-dark: 243 228 231;          /* основний текст #F3E4E7 */
+  --c-muted: 198 178 184;         /* #C6B2B8 */
+  --c-primary: 232 150 171;       /* #E896AB */
+  --c-primary-hover: 242 177 193; /* #F2B1C1 */
+  --c-warning: 233 185 73;        /* #E9B949 */
+  --c-danger: 255 138 138;        /* #FF8A8A */
+  --c-input-border: 150 126 135;  /* #967E87 */
+  --c-surface: 34 26 29;          /* #221A1D */
+  --c-on-primary: 42 21 25;       /* #2A1519 */
+}
+
+/* «Білі» поверхні (картки, поля, випадні меню) стають темними */
+html[data-theme="dark"] .bg-white { background-color: rgb(var(--c-surface)); }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { color: rgb(var(--c-dark)); }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] [type="checkbox"],
+html[data-theme="dark"] [type="radio"] { accent-color: rgb(var(--c-primary)); }
+
+/* Фото товарів мають білий фон — лишаємо їм світлу підкладку, щоб не було «рамки» */
+html[data-theme="dark"] figure.bg-white { background-color: #fff; }
+
+/* Текст на кнопках primary: у темній темі кнопка світла, тож текст темний */
+html[data-theme="dark"] .bg-primary,
+html[data-theme="dark"] .bg-primary.text-white,
+html[data-theme="dark"] .hover\:bg-primary-hover:hover,
+html[data-theme="dark"] .hover\:bg-primary:hover { color: rgb(var(--c-on-primary)); }
+
+/* Напівпрозорі підкладки модальних вікон (bg-dark/60 тощо) мають лишатися затемненням */
+html[data-theme="dark"] [class*="bg-dark/"] { background-color: rgb(0 0 0 / 0.65); }
+
+/* Кільце фокуса з css/style.css було темним — у темній темі робимо світлим */
+html[data-theme="dark"] :focus-visible { outline-color: rgb(var(--c-dark)); }
+
+/* Підвал лишається темним в обох темах: у ньому змінні повертаються до «світлого тексту на темному» */
+html[data-theme="dark"] #footer {
+  --c-page: 237 222 225;
+  --c-dark: 14 10 11;
+  --c-line: 232 213 208;
+  --c-muted: 198 178 184;
+  --c-primary: 232 150 171;
+}
+html[data-theme="dark"] #footer :focus-visible { outline-color: #fff; }
+
+/* Логотип — темний SVG: у темній темі робимо його світлим */
+html[data-theme="dark"] img[src$="logo.veb.svg"] { filter: brightness(0) invert(0.94); }
+
+/* Кнопка-перемикач теми (js/theme.js) */
+.theme-toggle .icon-sun { display: none; }
+html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }

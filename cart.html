@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="js/theme.js"></script>
     <title>Кошик — Florys</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,20 +13,21 @@
     />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/theme.css" />
     <script>
       tailwind.config = {
         theme: {
           extend: {
             colors: {
-              page: "#FDFBF9",
-              tint: "#F7E8E6",
-              line: "#E8D5D0",
-              dark: "#5C3A42",
-              muted: "#7A5C63",
-              primary: "#9C4E62",
-              "primary-hover": "#843F52",
-              warning: "#8A5A00",
-              "input-border": "#8A6F78",
+              page: "rgb(var(--c-page) / <alpha-value>)",
+              tint: "rgb(var(--c-tint) / <alpha-value>)",
+              line: "rgb(var(--c-line) / <alpha-value>)",
+              dark: "rgb(var(--c-dark) / <alpha-value>)",
+              muted: "rgb(var(--c-muted) / <alpha-value>)",
+              primary: "rgb(var(--c-primary) / <alpha-value>)",
+              "primary-hover": "rgb(var(--c-primary-hover) / <alpha-value>)",
+              warning: "rgb(var(--c-warning) / <alpha-value>)", danger: 'rgb(var(--c-danger) / <alpha-value>)',
+              "input-border": "rgb(var(--c-input-border) / <alpha-value>)",
             },
             fontFamily: {
               display: ['"Cormorant Garamond"', "Georgia", "serif"],

@@ -7,7 +7,7 @@
 
   // ---------- Спільні правила та утиліти ----------
   var FREE_FROM = 2000, SHIP_COST = 70, CASHBACK = 0.05;
-  var SET_DISCOUNT = { 2: 5, 3: 10, 4: 15 };               // знижка за кількість товарів у наборі, %
+  var SET_DISCOUNT = { 2: 3, 3: 5, 4: 7 };               // знижка за кількість товарів у наборі, %
   var PROMOS = { none: { t: 'none', v: 0 }, FLORYS10: { t: 'percent', v: 10 }, WELCOME100: { t: 'fixed', v: 100 } };
   // Промокоди персональні (список користувачу не показується): діють лише в акаунті, кожен — один раз на акаунт.
   function readLS(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -23,7 +23,7 @@
   }
   var PACK = { 0: 0, 30: 30, 80: 80 };                      // дозволені варіанти упаковки, ₴
   var TONES = { cool: 'Холодний', warm: 'Теплий', neutral: 'Нейтральний', olive: 'Оливковий' };
-  var THEME_BONUS = 5;                                       // додаткова знижка, якщо набір відповідає умові (колекція / колір), %
+  var THEME_BONUS = 3;                                       // додаткова знижка, якщо набір відповідає умові (колекція / колір), %
   var FAMILIES = { pink: 'рожева', red: 'червона', nude: 'нюдова', coral: 'коралова', cool: 'холодна', gray: 'нейтральна', brown: 'коричнева', gold: 'золота' };
   var MAX_MONEY = 100000, MAX_GIFTS = 20;
   var BTN = 'bg-primary hover:bg-primary-hover focus-visible:outline-dark inline-flex min-h-11 items-center justify-center rounded-xl px-4 font-semibold text-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -76,9 +76,11 @@
   }
   function wipe(el) { el.textContent = ''; }
   // Тип товару для вибору в подарунку: за назвою (дані каталогу містять лише великі категорії)
-  var TYPES = [['palette', 'Палетки', /^Палетка/i], ['blush', 'Рум’яна', /^Рум/i], ['highlighter', 'Хайлайтери та ілюмінатори', /хайлайтер|ілюмінатор/i],
+  var TYPES = [['concealer', 'Консилери', /консилер/i], ['palette', 'Палетки', /^Палетка/i], ['blush', 'Рум’яна', /^Рум/i], ['highlighter', 'Хайлайтери та ілюмінатори', /хайлайтер|ілюмінатор/i],
+    ['powder', 'Пудри', /пудр/i], ['cushion', 'Кушони', /кушон/i],
     ['lipstick', 'Помади', /^Помада/i], ['lipcare', 'Креми та дуети для губ', /^(Крем|Дует) для губ/i], ['lippencil', 'Олівці для губ', /^Олівець/i],
-    ['liner', 'Підводки', /підводка/i], ['accessory', 'Аксесуари', /^Кісточка|аксесуар/i]];
+    ['liner', 'Підводки', /підводка/i], ['brush', 'Кісточки', /кісточ|пензл/i], ['mirror', 'Дзеркальця', /дзеркал/i], ['comb', 'Гребінці', /гребін|розчіск/i], ['charm', 'Брелки', /брелок|брелки/i],
+    ['accessory', 'Інші аксесуари', /аксесуар/i]];
   function typeOf(p) {
     for (var i = 0; i < TYPES.length; i++) if (TYPES[i][2].test(p.name || '')) return { key: TYPES[i][0], label: TYPES[i][1] };
     return { key: 'other-' + p.category, label: (window.FLORYS && window.FLORYS.cats && window.FLORYS.cats[p.category]) || 'Інше' };
@@ -187,12 +189,19 @@
     if (!q) return;
     var el = { account: soft(q, 'account'), cb: soft(q, 'out-cashback'), notice: soft(q, 'notice') };
     var acc = q('account');
-    var slots = { palette: 'eyes', lips: 'lips', face: 'face', acc: 'accessories' };
+    // Що показує кожен список: очі (категорія «очі» + палетки), губи, обличчя (без палеток), аксесуари
+    var FACE_TYPES = { blush: 1, highlighter: 1, concealer: 1, powder: 1, cushion: 1 };
+    var slots = {
+      palette: function (p) { return p.category === 'eyes' || typeOf(p).key === 'palette'; },
+      lips: function (p) { return p.category === 'lips'; },
+      face: function (p) { return p.category === 'face' && HAS(FACE_TYPES, typeOf(p).key); },
+      acc: function (p) { return p.category === 'accessories'; }
+    };
     var all = catalog();
     Object.keys(slots).forEach(function (k) {
       var sel = q(k); wipe(sel);
       var o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— не обрано —'; sel.appendChild(o0);
-      all.filter(function (p) { return p.category === slots[k]; }).forEach(function (p) {
+      all.filter(slots[k]).forEach(function (p) {
         var o = document.createElement('option'); o.value = String(p.id); o.textContent = p.name + ' — ' + money(p.price); sel.appendChild(o);
       });
     });
@@ -200,7 +209,7 @@
     var shadeSel = {};
     Object.keys(slots).forEach(function (k) {
       var wrap = q(k).parentNode, sel = document.createElement('select');
-      sel.className = q(k).className; sel.setAttribute('data-w', k + '-shade'); sel.hidden = true; sel.setAttribute('aria-label', 'Відтінок');
+      sel.className = q(k).className; sel.setAttribute('data-w', k + '-shade'); sel.id = 'set-' + k + '-shade'; sel.name = 'shade-' + k; sel.hidden = true; sel.setAttribute('aria-label', 'Відтінок');
       wrap.insertBefore(sel, q(k + '-error')); shadeSel[k] = sel;
       sel.addEventListener('change', update);
     });
@@ -227,7 +236,7 @@
       wipe(q('out-items'));
       Object.keys(slots).forEach(function (k) {
         var v = q(k).value; if (!v) return;
-        var p = all.find(function (x) { return String(x.id) === v && x.category === slots[k]; });
+        var p = all.find(function (x) { return String(x.id) === v && slots[k](x); });
         if (!p) { errors++; setError(q, k, 'Оберіть товар зі списку'); syncShade(k, null); return; }
         syncShade(k, p);
         var shv = shadeSel[k].hidden ? '' : shadeSel[k].value, sh = inStockShades(p).filter(function (x) { return String(x.id) === shv; })[0];
@@ -270,7 +279,7 @@
     var box = q('types'); wipe(box);
     typeList.forEach(function (t) {
       var lab = document.createElement('label'); lab.className = 'flex min-h-11 items-center gap-3';
-      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'h-5 w-5'; cb.checked = true; cb.value = t.key; cb.setAttribute('data-w', 'type');
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'h-5 w-5'; cb.checked = true; cb.value = t.key; cb.name = 'gift-type'; cb.setAttribute('data-w', 'type');
       cb.addEventListener('change', update);
       lab.appendChild(cb); lab.appendChild(document.createTextNode(t.label)); box.appendChild(lab);
     });
