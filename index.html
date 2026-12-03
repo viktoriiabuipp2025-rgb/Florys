@@ -8,40 +8,17 @@
     <meta name="description" content="Florys підбирає косметику за вашим кольоротипом, щоб кожен відтінок виглядав природно." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preload" as="image" href="assets/images/bgphone.webp" media="(max-width: 767px)" />
+    <link rel="preload" as="image" href="assets/images/beckflorys.webp" media="(min-width: 768px)" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
     <!-- ЛР №10: стилі бібліотек через CDN (у <head>, щоб уникнути FOUC) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.css" />
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="stylesheet" href="css/theme.css" />
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              page: "rgb(var(--c-page) / <alpha-value>)",
-              tint: "rgb(var(--c-tint) / <alpha-value>)",
-              line: "rgb(var(--c-line) / <alpha-value>)",
-              dark: "rgb(var(--c-dark) / <alpha-value>)",
-              muted: "rgb(var(--c-muted) / <alpha-value>)",
-              primary: "rgb(var(--c-primary) / <alpha-value>)",
-              "primary-hover": "rgb(var(--c-primary-hover) / <alpha-value>)",
-              warning: "rgb(var(--c-warning) / <alpha-value>)", danger: 'rgb(var(--c-danger) / <alpha-value>)',
-              "input-border": "rgb(var(--c-input-border) / <alpha-value>)",
-            },
-            fontFamily: {
-              display: ['"Cormorant Garamond"', "Georgia", "serif"],
-              ui: ["Inter", "system-ui", "sans-serif"],
-            },
-            boxShadow: { card: "0 2px 8px rgba(92, 58, 66, 0.08)" },
-          },
-        },
-      };
-    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.css" /></noscript>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.css" /></noscript>
+    <link rel="stylesheet" href="css/tailwind.css" />
       <style>
       /* Стрілки слайдера відгуків: поза картками, у бічних полях (на мобільних: внизу по краях) */
       @media (min-width: 768px) {
@@ -365,6 +342,10 @@
             <img
               src="assets/images/beckflorys.webp"
               alt="Точний підбір косметики за вашим кольоротипом"
+              width="1280"
+              height="622"
+              fetchpriority="high"
+              decoding="async"
               class="h-auto w-full"
             />
           </picture>
@@ -396,16 +377,26 @@
           </p>
         </div>
         <div class="bg-tint border-line shadow-card mx-auto max-w-3xl rounded-2xl border p-1 sm:p-1.5">
-          <div class="aspect-video bg-slate-200 w-full overflow-hidden rounded-xl">
-            <iframe
-              class="h-full w-full border-0"
-              src="https://www.youtube-nocookie.com/embed/39ZJ6ljMzG4"
-              title="Презентація технології AI-підбору Florys"
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              referrerpolicy="strict-origin-when-cross-origin"
-              allowfullscreen
-            ></iframe>
+          <div id="yt-box" class="aspect-video bg-slate-200 relative w-full overflow-hidden rounded-xl" data-video="39ZJ6ljMzG4" data-title="Презентація технології AI-підбору Florys">
+            <!-- Відео YouTube вантажиться після кліку: без сторонніх cookie та зайвих запитів під час відкриття сторінки -->
+            <button
+              type="button"
+              id="yt-play"
+              class="group absolute inset-0 flex h-full w-full items-center justify-center"
+              aria-label="Дивитися відео: Презентація технології AI-підбору Florys"
+            >
+              <img
+                src="https://i.ytimg.com/vi/39ZJ6ljMzG4/hqdefault.jpg"
+                alt=""
+                width="480"
+                height="360"
+                loading="lazy"
+                class="absolute inset-0 h-full w-full object-cover"
+              />
+              <span class="bg-primary relative flex h-16 w-16 items-center justify-center rounded-full text-white shadow-card transition-transform group-hover:scale-110">
+                <svg class="h-7 w-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              </span>
+            </button>
           </div>
         </div>
       </section>
@@ -1207,13 +1198,6 @@
             >Створити профіль</a
           >
         </div>
-        <figure class="bg-tint mt-8 overflow-hidden rounded-2xl">
-          <img
-            src="assets/images/bg2.webp"
-            alt="Віртуальна примірка косметики"
-            class="h-auto w-full"
-          />
-        </figure>
       </section>
             <!-- CONTACTS & GOOGLE MAPS SECTION -->
       <section
@@ -1260,7 +1244,7 @@
             <div class="aspect-[4/3] bg-slate-200 w-full overflow-hidden rounded-xl">
               <iframe
                 class="h-full w-full border-0"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2573.498428135898!2d24.012196676878957!3d49.83310933159934!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x473add797e555555%3A0x7d0db7890b9b3e10!2sLviv%20Polytechnic%20National%20University!5e0!3m2!1sen!2sua!4v1700000000000!5m2!1sen!2sua"
+                data-src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2573.498428135898!2d24.012196676878957!3d49.83310933159934!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x473add797e555555%3A0x7d0db7890b9b3e10!2sLviv%20Polytechnic%20National%20University!5e0!3m2!1sen!2sua!4v1700000000000!5m2!1sen!2sua"
                 title="Розташування шоуруму Florys на карті Google Maps"
                 loading="lazy"
                 referrerpolicy="no-referrer-when-downgrade"
@@ -1452,13 +1436,41 @@
       </div>
     </footer>
     <!-- ЛР №10: JS бібліотек через CDN перед закриваючим </body> -->
-    <script src="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.umd.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/typed.js@2.1.0/dist/typed.umd.js"></script>
-    <script src="js/data.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/widgets.js"></script>
-    <script src="js/color-test.js"></script>
-    <script src="js/main.js"></script>
+    <script>
+      /* Карта Google підвантажується, лише коли користувач доскролив до неї (без сторонніх cookie та зайвих запитів під час першого завантаження) */
+      (function () {
+        var f = document.querySelector("iframe[data-src]");
+        if (!f) return;
+        function load() { if (f.dataset.src) { f.src = f.dataset.src; f.removeAttribute("data-src"); } }
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { load(); o.disconnect(); } }, { rootMargin: "200px" }).observe(f);
+        } else { window.addEventListener("load", load); }
+      })();
+    </script>
+    <script>
+      (function () {
+        var box = document.getElementById("yt-box"), btn = document.getElementById("yt-play");
+        if (!box || !btn) return;
+        btn.addEventListener("click", function () {
+          var f = document.createElement("iframe");
+          f.className = "h-full w-full border-0";
+          f.src = "https://www.youtube-nocookie.com/embed/" + box.dataset.video + "?autoplay=1";
+          f.title = box.dataset.title;
+          f.allow = "autoplay; encrypted-media; picture-in-picture; clipboard-write";
+          f.referrerPolicy = "strict-origin-when-cross-origin";
+          f.allowFullscreen = true;
+          box.textContent = "";
+          box.appendChild(f);
+        });
+      })();
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.umd.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/typed.js@2.1.0/dist/typed.umd.js"></script>
+    <script defer src="js/data.js"></script>
+    <script defer src="js/app.js"></script>
+    <script defer src="js/widgets.js"></script>
+    <script defer src="js/color-test.js"></script>
+    <script defer src="js/main.js"></script>
   </body>
 </html>

@@ -31,3 +31,37 @@ html {
     transition: none !important;
   }
 }
+
+/* Доступність (Lighthouse): зона натискання не менша за 24×24 px, достатній контраст */
+input[type="checkbox"],
+input[type="radio"] {
+  min-width: 24px;
+  min-height: 24px;
+}
+a[data-w="out-link"] {
+  display: inline-block;
+  padding-block: 4px;
+}
+.swiper-pagination .swiper-pagination-bullet {
+  width: 24px;
+  height: 24px;
+  margin: 0 !important;
+  background: transparent;
+  opacity: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.swiper-pagination .swiper-pagination-bullet::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgb(var(--c-muted) / 0.45);
+}
+.swiper-pagination .swiper-pagination-bullet-active::after {
+  background: var(--swiper-theme-color, rgb(var(--c-primary)));
+}
+button[data-next]:disabled {
+  color: rgb(var(--c-dark));
+}

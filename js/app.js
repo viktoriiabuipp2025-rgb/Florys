@@ -262,7 +262,8 @@
         fig.classList.add('relative');
         counter = document.createElement('span');
         counter.setAttribute('aria-hidden', 'true');
-        counter.className = 'pointer-events-none absolute bottom-2 right-2 rounded-md bg-dark/70 px-2 py-1 text-sm font-medium text-white';
+        counter.className = 'pointer-events-none absolute bottom-2 right-2 rounded-md px-2 py-1 text-sm font-medium text-white';
+        counter.style.backgroundColor = 'rgba(24, 18, 20, 0.88)';   // контраст білого тексту ≥ 4,5:1 на будь-якому фото
         fig.append(counter);
         ensureFancybox();
       }

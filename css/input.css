@@ -1,0 +1,6 @@
+/* Збирається командою: npm run build:css  ->  css/tailwind.css (один файл замість трьох) */
+@import "./style.css";
+@import "./theme.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
