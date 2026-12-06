@@ -5,36 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="js/theme.js"></script>
     <title>Питання й відповіді — Florys</title>
+    <meta name="description" content="Питання й відповіді — інтернет-магазин Florys: декоративна косметика з точним підбором відтінків за кольоротипом." />
+    <link rel="canonical" href="https://florys-co.netlify.app/faq.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Florys" />
+    <meta property="og:locale" content="uk_UA" />
+    <meta property="og:title" content="Питання й відповіді — Florys" />
+    <meta property="og:description" content="Питання й відповіді — інтернет-магазин Florys: декоративна косметика з точним підбором відтінків за кольоротипом." />
+    <meta property="og:url" content="https://florys-co.netlify.app/faq.html" />
+    <meta property="og:image" content="https://florys-co.netlify.app/assets/images/beckflorys.webp" />
+    <meta property="og:image:alt" content="Florys — косметика з підбором за кольоротипом" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Питання й відповіді — Florys" />
+    <meta name="twitter:description" content="Питання й відповіді — інтернет-магазин Florys: декоративна косметика з точним підбором відтінків за кольоротипом." />
+    <meta name="twitter:image" content="https://florys-co.netlify.app/assets/images/beckflorys.webp" />
+    <link rel="preload" href="data.json" as="fetch" crossorigin="anonymous" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="stylesheet" href="css/theme.css" />
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              page: 'rgb(var(--c-page) / <alpha-value>)',
-              tint: 'rgb(var(--c-tint) / <alpha-value>)',
-              line: 'rgb(var(--c-line) / <alpha-value>)',
-              dark: 'rgb(var(--c-dark) / <alpha-value>)',
-              muted: 'rgb(var(--c-muted) / <alpha-value>)',
-              primary: 'rgb(var(--c-primary) / <alpha-value>)',
-              'primary-hover': 'rgb(var(--c-primary-hover) / <alpha-value>)',
-              warning: 'rgb(var(--c-warning) / <alpha-value>)', danger: 'rgb(var(--c-danger) / <alpha-value>)',
-              'input-border': 'rgb(var(--c-input-border) / <alpha-value>)',
-            },
-            fontFamily: {
-              display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-              ui: ['Inter', 'system-ui', 'sans-serif'],
-            },
-            boxShadow: { card: '0 2px 8px rgba(92, 58, 66, 0.08)' },
-          },
-        },
-      };
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
+    <link rel="stylesheet" href="css/tailwind.css" />
   </head>
   <body class="bg-page font-ui text-dark">
     <p id="live" class="sr-only" aria-live="polite"></p>
@@ -82,9 +72,9 @@
               </li>
               <li>
                 <a
-                  href="index.html#contacts"
+                  href="index.html#tools"
                   class="hover:text-primary inline-flex min-h-11 items-center rounded px-1 font-medium underline-offset-4 transition-colors hover:underline"
-                  >Контакти</a
+                  >Створи</a
                 >
               </li>
               <li>
@@ -92,7 +82,7 @@
                   <summary
                     class="hover:text-primary inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded px-1 font-medium transition-colors"
                   >
-                    Про бренд
+                    Про нас
                     <svg
                       class="h-4 w-4 transition-transform group-open:rotate-180"
                       viewBox="0 0 24 24"
@@ -127,6 +117,13 @@
                         href="faq.html"
                         class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 transition-colors"
                         >Питання й відповіді</a
+                      >
+                    </li>
+                    <li>
+                      <a
+                        href="index.html#contacts"
+                        class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 transition-colors"
+                        >Контакти</a
                       >
                     </li>
                   </ul>
@@ -265,9 +262,9 @@
             </li>
             <li>
               <a
-                href="index.html#contacts"
+                href="index.html#tools"
                 class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 font-medium transition-colors"
-                >Контакти</a
+                >Створи</a
               >
             </li>
             <li>
@@ -289,6 +286,13 @@
                 href="faq.html"
                 class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 font-medium transition-colors"
                 >Питання й відповіді</a
+              >
+            </li>
+            <li>
+              <a
+                href="index.html#contacts"
+                class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 font-medium transition-colors"
+                >Контакти</a
               >
             </li>
             <li>
@@ -472,7 +476,6 @@
         </div>
       </div>
     </footer>
-    <script src="js/data.js"></script>
-    <script src="js/app.js"></script>
+    <script defer src="js/data.js" data-after="js/app.js"></script>
   </body>
 </html>

@@ -1,5 +1,5 @@
 /* Florys: інтеграція JS-бібліотек через CDN (лабораторна №10): Swiper, Fancybox, Typed.js */
-document.addEventListener("DOMContentLoaded", () => {
+(function (fn) { document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn(); })(() => {
   // Користувачам із вимкненою анімацією не запускаємо автоплей і ефект друку
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",

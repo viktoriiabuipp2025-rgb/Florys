@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="js/theme.js"></script>
     <title>Florys — точний підбір косметики за кольоротипом</title>
+    <link rel="canonical" href="https://florys-co.netlify.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Florys" />
+    <meta property="og:locale" content="uk_UA" />
+    <meta property="og:title" content="Florys — точний підбір косметики за кольоротипом" />
+    <meta property="og:description" content="Florys підбирає косметику за вашим кольоротипом, щоб кожен відтінок виглядав природно." />
+    <meta property="og:url" content="https://florys-co.netlify.app/" />
+    <meta property="og:image" content="https://florys-co.netlify.app/assets/images/beckflorys.webp" />
+    <meta property="og:image:alt" content="Florys — косметика з підбором за кольоротипом" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Florys — точний підбір косметики за кольоротипом" />
+    <meta name="twitter:description" content="Florys підбирає косметику за вашим кольоротипом, щоб кожен відтінок виглядав природно." />
+    <meta name="twitter:image" content="https://florys-co.netlify.app/assets/images/beckflorys.webp" />
+    <link rel="preload" href="data.json" as="fetch" crossorigin="anonymous" />
     <meta name="description" content="Florys підбирає косметику за вашим кольоротипом, щоб кожен відтінок виглядав природно." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,9 +94,9 @@
               </li>
               <li>
                 <a
-                  href="#contacts"
+                  href="#tools"
                   class="hover:text-primary inline-flex min-h-11 items-center rounded px-1 font-medium underline-offset-4 transition-colors hover:underline"
-                  >Контакти</a
+                  >Створи</a
                 >
               </li>
               <li>
@@ -90,7 +104,7 @@
                   <summary
                     class="hover:text-primary inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded px-1 font-medium transition-colors"
                   >
-                    Про бренд
+                    Про нас
                     <svg
                       class="h-4 w-4 transition-transform group-open:rotate-180"
                       viewBox="0 0 24 24"
@@ -125,6 +139,13 @@
                         href="faq.html"
                         class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 transition-colors"
                         >Питання й відповіді</a
+                      >
+                    </li>
+                    <li>
+                      <a
+                        href="#contacts"
+                        class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 transition-colors"
+                        >Контакти</a
                       >
                     </li>
                   </ul>
@@ -263,9 +284,9 @@
             </li>
             <li>
               <a
-                href="#contacts"
+                href="#tools"
                 class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 font-medium transition-colors"
-                >Контакти</a
+                >Створи</a
               >
             </li>
             <li>
@@ -287,6 +308,13 @@
                 href="faq.html"
                 class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 font-medium transition-colors"
                 >Питання й відповіді</a
+              >
+            </li>
+            <li>
+              <a
+                href="#contacts"
+                class="hover:bg-tint flex min-h-11 items-center rounded-lg px-3 font-medium transition-colors"
+                >Контакти</a
               >
             </li>
             <li>
@@ -1467,10 +1495,6 @@
     <script defer src="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.umd.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/typed.js@2.1.0/dist/typed.umd.js"></script>
-    <script defer src="js/data.js"></script>
-    <script defer src="js/app.js"></script>
-    <script defer src="js/widgets.js"></script>
-    <script defer src="js/color-test.js"></script>
-    <script defer src="js/main.js"></script>
+    <script defer src="js/data.js" data-after="js/app.js,js/widgets.js,js/color-test.js,js/main.js"></script>
   </body>
 </html>

@@ -445,7 +445,7 @@
   }
 
   window.FLORYS_initShades = initShades;
-  document.addEventListener('DOMContentLoaded', () => {
+  (function (fn) { document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn(); })(() => {
     initHeader(); updateCount(); initCatalog(); initCartPage(); initShades();
     fitCardImages();
     document.addEventListener('click', (e) => {

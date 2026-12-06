@@ -74,3 +74,12 @@ html[data-theme="dark"] img[src$="logo.veb.svg"] { filter: brightness(0) invert(
 .theme-toggle .icon-sun { display: none; }
 html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+/* Відгуки: картки лишаються білими й у темній темі, тож текст у них повертаємо до темних кольорів світлої теми */
+html[data-theme="dark"] #reviews figure.bg-white {
+  --c-dark: 74 45 53;
+  --c-muted: 100 72 80;
+  --c-primary: 140 62 83;
+  --c-line: 232 213 208;
+  color: rgb(var(--c-dark));
+}

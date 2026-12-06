@@ -142,3 +142,31 @@ a[data-w="out-link"] {
 button[data-next]:disabled {
   color: rgb(var(--c-dark));
 }
+
+/* Шапка: меню в один рядок. Спільні правила для всіх сторінок */
+@media (min-width: 768px) and (max-width: 1023px) {
+  header nav[aria-label="Основна навігація"],
+  header form[role="search"],
+  header a[href="account.html"].md\:inline-flex { display: none; }
+  #menu-toggle { display: inline-flex; }
+  #mobile-menu:not(.hidden) { display: block; }
+}
+@media (min-width: 1024px) {
+  header nav[aria-label="Основна навігація"] a,
+  header nav[aria-label="Основна навігація"] summary { white-space: nowrap; }
+  header nav[aria-label="Основна навігація"] ul.flex { gap: 0.75rem; }
+  #search-desktop { width: clamp(6rem, 9vw, 14rem); }
+}
+@media (min-width: 1280px) {
+  header nav[aria-label="Основна навігація"] ul.flex { gap: 1.5rem; }
+  #search-desktop { width: clamp(8rem, 12vw, 14rem); }
+}
+
+/* Відгуки: картки лишаються білими й у темній темі, тож текст у них повертаємо до темних кольорів світлої теми */
+html[data-theme="dark"] #reviews figure.bg-white {
+  --c-dark: 74 45 53;
+  --c-muted: 100 72 80;
+  --c-primary: 140 62 83;
+  --c-line: 232 213 208;
+  color: rgb(var(--c-dark));
+}

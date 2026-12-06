@@ -1,0 +1,41 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Збірка CSS та автотести
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Встановлення залежностей
+        run: npm ci
+      - name: Збірка Tailwind CSS
+        run: npm run build:css
+      - name: Автотести (дані, сторінки, логіка віджетів)
+        run: npm test
+
+  deploy:
+    name: Деплой
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+    steps:
+      - name: Запуск деплою на Netlify
+        run: |
+          if [ -n "$NETLIFY_BUILD_HOOK" ]; then
+            curl -fsS -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
+            echo "Netlify: деплой запущено."
+          else
+            echo "Netlify підключений до репозиторію й публікує сайт автоматично після push у main."
+          fi

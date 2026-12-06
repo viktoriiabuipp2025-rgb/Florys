@@ -1,5 +1,6 @@
 /** Tailwind CLI: замінює cdn.tailwindcss.com. Збирає лише ті класи, що є в HTML і JS. */
 module.exports = {
+  darkMode: ['selector', 'html[data-theme="dark"]'], // dark: працює разом з перемикачем теми (data-theme на <html>)
   content: ["./*.html", "./js/**/*.js"],
   theme: {
     extend: {
