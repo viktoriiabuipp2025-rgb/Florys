@@ -33,7 +33,13 @@ pages.forEach((f) => {
   ok(/<meta\s+name="description"\s+content="[^"]{20,}"/.test(h), f + ': meta description');
   ok(/property="og:title"/.test(h) && /property="og:image"/.test(h), f + ': Open Graph');
   ok(!/cdn\.tailwindcss\.com/.test(h), f + ': без Tailwind CDN (використовується зібраний CSS)');
+  ok(/js\/analytics\.js/.test(h), f + ': підключена аналітика (js/analytics.js)');
 });
+
+// 2b. Аналітика
+const an = fs.readFileSync(path.join(root, 'js', 'analytics.js'), 'utf8');
+ok(/G-[A-Z0-9]{8,}/.test(an), 'analytics.js: Measurement ID формату G-XXXXXXXXXX');
+ok(/florys-consent/.test(an), 'analytics.js: є вибір згоди (cookie-банер)');
 
 // 3. Чисті функції віджетів
 const w = require(path.join(root, 'js', 'widgets.js'));
