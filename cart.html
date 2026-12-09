@@ -309,7 +309,7 @@
       </div>
     </header>
     <main>
-      <div class="mx-auto max-w-[1200px] px-4 py-8 md:px-8 md:py-12">
+      <div style="min-height:75vh" class="mx-auto max-w-[1200px] px-4 py-8 md:px-8 md:py-12">
         <h1 class="font-display mb-6 text-3xl font-semibold md:text-4xl">
           Кошик
         </h1>
@@ -317,12 +317,21 @@
           id="cart-empty"
           class="bg-tint hidden rounded-2xl p-6 text-center md:p-8"
         >
+          <img src="assets/images/ai/cart-empty.svg" alt="" width="300" height="200" decoding="async" class="mx-auto mb-4 h-auto" style="width:100%;max-width:300px" />
           <p class="mb-4 text-lg">Кошик порожній</p>
-          <a
-            href="catalog.html"
-            class="bg-primary hover:bg-primary-hover active:bg-primary-hover inline-flex min-h-11 w-full items-center justify-center rounded-xl px-6 text-base font-semibold text-white transition-colors motion-reduce:transition-none md:w-auto"
-            >До каталогу</a
-          >
+          <p class="text-muted mb-4">Знайдіть свої відтінки в каталозі або пройдіть тест на підтон.</p>
+          <div class="flex flex-wrap justify-center gap-3">
+            <a
+              href="catalog.html"
+              class="bg-primary hover:bg-primary-hover active:bg-primary-hover inline-flex min-h-11 w-full items-center justify-center rounded-xl px-6 text-base font-semibold text-white transition-colors motion-reduce:transition-none md:w-auto"
+              >До каталогу</a
+            >
+            <a
+              href="index.html#color-test"
+              class="bg-primary hover:bg-primary-hover active:bg-primary-hover inline-flex min-h-11 w-full items-center justify-center rounded-xl px-6 text-base font-semibold text-white transition-colors motion-reduce:transition-none md:w-auto"
+              >AI-підбір</a
+            >
+          </div>
         </div>
         <div
           id="ship-box"
@@ -493,7 +502,7 @@
               <ul class="flex flex-col">
                 <li>
                   <a
-                    href="https://share.google/m5yebSb66xQkGzOfS"
+                    href="https://www.instagram.com/florys.cosmetic/"
                     class="text-line inline-flex min-h-11 items-center rounded text-base underline-offset-4 transition-colors hover:text-white hover:underline motion-reduce:transition-none"
                     target="_blank"
                     rel="noopener noreferrer"
