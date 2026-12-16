@@ -1,11 +1,5 @@
-/* Оформлення замовлення Florys (демо: замовлення поки не передається магазину) */
+/* Оформлення замовлення Florys. Суму й промокод рахує СЕРВЕР (netlify/functions/order.mjs), браузер лише показує результат. */
 const FREE_FROM = 2000;
-// Промокоди: заповніть, коли визначите тип знижки. Приклад: 'FLORYS10': { type: 'percent', value: 10 }
-const PROMOS = {
-  FLORYS10: { type: 'percent', value: 10 },
-  WELCOME100: { type: 'fixed', value: 100 },
-};
-
 // Підсумки: знижка за промокодом, кешбек, безкоштовна доставка
 function calc(subtotal, promo, cashback) {
   const disc = !promo
@@ -87,8 +81,9 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
   const D = window.FLORYS,
     $ = (s) => document.querySelector(s),
     fmt = (n) => `${n} ₴`;
-  // Вставте сюди адресу веб-застосунку Google Apps Script (Deploy → Web app → URL, що закінчується на /exec)
-  const SHEET_URL = "https://script.google.com/macros/s/AKfycbzpqErMJMcMYMY4IZN1FBa0cJ6Udc5nD19Km-WIJqGwDUBu60lFXkp4wFaOLemBCT0y/exec";
+  const API = "/api/order"; // серверна функція Netlify
+  // Реквізити для оплати за реквізитами. Якщо порожньо, клієнту повідомляють, що реквізити надішле менеджер.
+  const REQUISITES = "";
   const form = $("#checkout-form");
   if (!form) return;
   const CART = "florys-cart";
@@ -102,6 +97,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
   const byId = (id) => D.products.find((p) => p.id === id);
   const user = read("florys-user");
   let promo = null,
+    promoDisc = 0, // сума знижки, яку повернув сервер
     cashback = 0;
   const cart = () => (read(CART) || []).filter((i) => byId(i.id));
   // Ціна одиниці з урахуванням знижки набору (i.disc, %)
@@ -166,30 +162,38 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     msg.textContent = text;
     msg.className = `mt-2 text-sm font-medium ${ok ? "text-primary" : "text-danger"}`;
   };
-  $("#promo-apply").addEventListener("click", () => {
+  // Позиції кошика для сервера: лише id, відтінок, кількість і дані набору. Цін і сум браузер не передає
+  const payloadItems = () => cart().map((i) => ({ id: i.id, shade: i.shade || "", qty: i.qty, disc: i.disc || 0, set: i.set || "" }));
+  async function callApi(body) {
+    try {
+      const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return await r.json();
+    } catch {
+      return null;
+    }
+  }
+  $("#promo-apply").addEventListener("click", async () => {
     if (promoCode) {                                   // уже застосовано: кнопка знімає код
-      promo = null; promoCode = ""; $("#promo").value = ""; $("#promo").disabled = false;
+      promo = null; promoCode = ""; promoDisc = 0; $("#promo").value = ""; $("#promo").disabled = false;
       $("#promo-apply").textContent = "Застосувати"; promoMsg("Промокод скасовано", true); render(); return;
     }
     const code = $("#promo").value.trim().toUpperCase();
     if (!code) return promoMsg("Введіть промокод", false);
     if (!user) return promoMsg("Промокод діє лише в акаунті: увійдіть, щоб його застосувати", false);
-    if (!Object.prototype.hasOwnProperty.call(PROMOS, code)) return promoMsg("Такого промокоду немає або він недійсний", false);
     if (usedCodes().includes(code)) return promoMsg("Ви вже використали цей промокод", false);
-    promo = PROMOS[code]; promoCode = code;
-    $("#promo").disabled = true; $("#promo-apply").textContent = "Скасувати";
+    const btn = $("#promo-apply");
+    btn.disabled = true;
+    const j = await callApi({ mode: "quote", items: payloadItems(), promo: code });
+    btn.disabled = false;
+    if (!j) return promoMsg("Не вдалося перевірити промокод. Спробуйте ще раз", false);
+    if (!j.ok) return promoMsg(j.message || "Такого промокоду немає або він недійсний", false);
+    promoCode = j.promo; promoDisc = j.disc; promo = { type: "fixed", value: j.disc };
+    $("#promo").disabled = true; btn.textContent = "Скасувати";
     promoMsg("Промокод застосовано. У замовленні діє лише один промокод", true);
     render();
   });
-  // Кешбек (демо: баланс із профілю, якщо користувач увійшов)
-  const bal = (user && user.cashback) || 0;
-  $("#cb-box").innerHTML = user
-    ? `<label for="cb" class="mb-1 block text-sm font-medium">Списати кешбек (доступно ${fmt(bal)})</label><input id="cb" type="number" min="0" max="${bal}" value="0" ${bal ? "" : "disabled"} class="min-h-12 w-full rounded-xl border border-input-border bg-white px-4 text-base" />`
-    : '<p class="text-sm text-muted">Увійдіть, щоб отримувати 5% кешбеку з кожного замовлення. <a href="account.html" class="text-primary underline underline-offset-4">Увійти</a></p>';
-  $("#cb")?.addEventListener("input", (e) => {
-    cashback = Math.max(0, Math.min(Number(e.target.value) || 0, bal));
-    render();
-  });
+  // Кешбек не списується на сайті (баланс у браузері можна підробити): нараховує й списує менеджер у месенджері
+  $("#cb-box").innerHTML = '<p class="text-sm text-muted">Кешбек 5% для зареєстрованих клієнтів нараховуємо після отримання замовлення. Списання кешбеку узгодьте з менеджером у месенджері.</p>';
   // Рекомендації
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-rec]");
@@ -199,6 +203,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     it ? it.qty++ : c.push({ id: b.dataset.rec, qty: 1 });
     localStorage.setItem(CART, JSON.stringify(c));
     render();
+    if (promoCode) callApi({ mode: "quote", items: payloadItems(), promo: promoCode }).then((j) => { if (j && j.ok) { promoDisc = j.disc; promo = { type: "fixed", value: j.disc }; render(); } });
   });
 
   // Валідація й відправка
@@ -291,7 +296,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     wrap.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text" class="w-full max-w-md rounded-2xl bg-white p-6 text-center md:p-8">
       <h2 id="modal-title" class="font-display text-2xl font-semibold md:text-3xl">Замовлення прийнято</h2>
       <p id="modal-text" class="mt-3">Номер: <strong>${order}</strong>. До сплати: <strong>${fmt(total)}</strong>.</p>
-      <p class="mt-3 rounded-xl bg-tint p-3 text-sm">Демо-режим: імітація успішного оформлення, замовлення не надсилається магазину.</p>
+      <p class="mt-3 text-sm text-muted">Менеджер зв’яжеться з вами в месенджері для підтвердження.</p>
       <button type="button" data-close class="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-white hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark">Закрити</button></div>`;
     document.body.appendChild(wrap);
     const btn = wrap.querySelector("[data-close]");
@@ -315,7 +320,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     btn.focus();
   }
   let submitting = false;
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (submitting) return; // захист від швидкого повторного натискання
     let first = null;
@@ -333,58 +338,62 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     }
     submitting = true;
     const f = new FormData(form),
-      num = `FL-${Date.now().toString(36).toUpperCase()}`,
-      r = calc(subtotal(), promo, cashback);
-    const order = {
-      number: num,
-      total: r.total,
+      btn = form.querySelector('[type="submit"]'),
+      label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Надсилаємо…";
+    const old = $("#submit-error");
+    if (old) old.remove();
+    const payload = {
+      items: payloadItems(),
+      promo: promoCode,
+      contact: { name: f.get("name"), phone: f.get("phone"), nick: f.get("nick"), city: f.get("city"), branch: f.get("branch") },
       delivery: f.get("carrier"),
       payment: f.get("payment"),
-      items: cart(),
-      contact: {
-        name: f.get("name"),
-        phone: f.get("phone"),
-        nick: f.get("nick"),
-        city: f.get("city"),
-        branch: f.get("branch"),
-      },
+      consent: true,
+      website: f.get("website") || "", // пастка для ботів
     };
-    // Надсилання замовлення в Google Таблицю (Apps Script). no-cors + text/plain: без preflight, відповідь не читається
-    if (SHEET_URL.startsWith("https://")) {
-      const lines = cart().map((i) => {
-        const p = byId(i.id), sh = (p.shades || []).find((x) => x.id === i.shade);
-        return `${p.name}${sh ? ` (${sh.name})` : ""}${i.set ? ` [${i.setName} −${i.disc}%]` : ""} × ${i.qty} шт. (${unit(i, p) * i.qty} ₴)`;
-      });
-      fetch(SHEET_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        // формат під існуючий скрипт таблиці: number, total, itemsText, contact{...}, delivery, payment
-        body: JSON.stringify({ number: num, total: r.total, itemsText: lines.join("; "), contact: order.contact, delivery: order.delivery, payment: order.payment }),
-      }).catch((err) => console.warn("Не вдалося надіслати в таблицю:", err));
+    // Замовлення вважається прийнятим лише після відповіді сервера. Якщо сервер не відповів, кошик НЕ очищується
+    const res = await callApi(payload);
+    btn.disabled = false;
+    btn.textContent = label;
+    submitting = false;
+    if (!res || !res.ok) {
+      const err = document.createElement("p");
+      err.id = "submit-error";
+      err.setAttribute("role", "alert");
+      err.className = "text-sm font-medium text-danger";
+      err.textContent = res && res.message ? res.message : "Не вдалося надіслати замовлення. Перевірте з’єднання й спробуйте ще раз або напишіть нам у Telegram.";
+      btn.insertAdjacentElement("beforebegin", err);
+      if (res && res.code === "INVALID_PROMO") { promo = null; promoCode = ""; promoDisc = 0; $("#promo").disabled = false; $("#promo").value = ""; $("#promo-apply").textContent = "Застосувати"; render(); }
+      return;
     }
-    if (promoCode && r.disc > 0) markUsed(promoCode);   // код «згорає» для цього акаунта
-    console.log("Замовлення:", order);
+    const num = res.number, total = res.total;
+    const order = { number: num, total, delivery: payload.delivery, payment: payload.payment, items: cart(), contact: payload.contact };
+    if (promoCode && res.disc > 0) markUsed(promoCode);   // код «згорає» для цього акаунта в браузері; сервер лише рахує
     try {
       localStorage.setItem("florys-last-order", JSON.stringify(order));
       localStorage.removeItem(CART);
     } catch {}
     const cnt = $("#cart-count");
     if (cnt) cnt.classList.add("hidden");
-    form.reset(); // очищення полів після успішної валідації
-    const cod = f.get("payment") === "cod";
+    form.reset(); // очищення полів після успішної відправки
+    const cod = payload.payment === "cod";
+    const pay = cod
+      ? "Оплата при отриманні на відділенні."
+      : REQUISITES
+        ? `Реквізити для оплати: ${REQUISITES}. Після оплати надішліть скриншот у Telegram або Instagram із номером замовлення, ми перевіримо його вручну.`
+        : "Реквізити для оплати ми надішлемо вам у месенджері. Після оплати надішліть скриншот із номером замовлення, ми перевіримо його вручну.";
     $("#checkout-layout").innerHTML =
       `<section aria-labelledby="done-title" class="mx-auto max-w-2xl rounded-2xl border border-line bg-white p-6 md:p-8 lg:col-span-2">
       <h2 id="done-title" tabindex="-1" class="font-display text-2xl font-semibold md:text-3xl">Дякуємо за замовлення!</h2>
-      <p class="mt-2">Номер замовлення: <strong>${num}</strong>. Сума до сплати: <strong>${fmt(r.total)}</strong>.</p>
-      <p class="mt-4">${cod ? "Оплата при отриманні на відділенні." : "Реквізити для оплати: {{РЕКВІЗИТИ}}. Після оплати надішліть скриншот у Telegram або Instagram із номером замовлення, ми перевіримо його вручну."}</p>
+      <p class="mt-2">Номер замовлення: <strong>${num}</strong>. Сума до сплати: <strong>${fmt(total)}</strong>.</p>
+      <p class="mt-4">${pay}</p>
       <p class="mt-4 text-muted">Про статус замовлення повідомимо в месенджері: ${order.contact.nick}.</p>
       ${user ? "" : '<p class="mt-4">Створіть акаунт, щоб отримувати 5% кешбеку з кожного замовлення. <a href="account.html" class="text-primary underline underline-offset-4">Створити акаунт</a></p>'}
-      <p class="mt-4 rounded-xl bg-tint p-4 text-sm">Демо-режим: замовлення поки не передається магазину.</p>
       <a href="index.html" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border-[1.5px] border-dark px-6 font-semibold text-dark hover:bg-tint">На головну</a></section>`;
     $("#done-title").focus();
-    submitting = false;
-    openModal(num, r.total);
+    openModal(num, total);
   });
   render();
 })();
