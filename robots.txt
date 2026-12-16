@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /checkout.html
+Disallow: /cart.html
+Disallow: /account.html
+Disallow: /api/
+
+Sitemap: https://florys-co.netlify.app/sitemap.xml

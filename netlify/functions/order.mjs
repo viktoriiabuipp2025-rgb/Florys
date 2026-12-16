@@ -3,6 +3,7 @@
 //   TELEGRAM_TOKEN, TELEGRAM_CHAT_ID  - бот для сповіщень
 //   SHEET_URL                         - адреса Google Apps Script (…/exec)
 import { priceCart, validateOrderFields, buildClientMessage } from '../lib/pricing.mjs';
+import { tooMany } from '../lib/ratelimit.mjs';
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -43,8 +44,9 @@ async function sendSheet(payload) {
   return r.ok;
 }
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method !== 'POST') return json(405, { ok: false, code: 'METHOD', message: 'Метод не підтримується' });
+  if (tooMany(context && context.ip, 'order', 20)) return json(429, { ok: false, code: 'RATE', message: 'Забагато запитів. Спробуйте за хвилину' });
   let raw = '';
   try { raw = await req.text(); } catch { /* порожнє тіло */ }
   if (raw.length > 20000) return json(413, { ok: false, code: 'TOO_BIG', message: 'Запит завеликий' });

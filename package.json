@@ -2,7 +2,7 @@
   "scripts": {
     "build:css": "tailwindcss -i css/input.css -o css/tailwind.css --minify",
     "watch:css": "tailwindcss -i css/input.css -o css/tailwind.css --watch",
-    "test": "node tests/check.js && node tests/order.test.mjs"
+    "test": "node tests/check.js && node tests/order.test.mjs && node tests/notify.test.mjs"
   },
   "devDependencies": {
     "prettier": "^3.9.10",

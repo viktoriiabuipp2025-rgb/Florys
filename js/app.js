@@ -363,10 +363,9 @@
   }
 
   /* ---------- Повідомити про наявність ---------- */
-  // MOCK без сервера: заявка зберігається в localStorage і надсилається в Google Таблицю (рядок із номером NOTIFY-…).
+  // Заявка зберігається в localStorage і через серверну функцію /api/notify потрапляє в Google Таблицю (рядок NOTIFY-…).
   // Лист чи SMS автоматично не надсилаються: про появу товару повідомляє менеджер за таблицею.
   const NOTIFY_KEY = 'florys-notify';
-  const SHEET_URL = 'https://script.google.com/macros/s/AKfycbzpqErMJMcMYMY4IZN1FBa0cJ6Udc5nD19Km-WIJqGwDUBu60lFXkp4wFaOLemBCT0y/exec';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const readLS = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   // Повертає { ok, value } або { ok:false, msg }: email або український телефон
@@ -418,12 +417,9 @@
         } else {
           list.push({ id: d.id, shade: d.shade, contact: r.value, date: new Date().toISOString() });
           try { localStorage.setItem(NOTIFY_KEY, JSON.stringify(list)); } catch {}
-          if (SHEET_URL.startsWith('https://')) {
-            fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ number: 'NOTIFY-' + Date.now().toString(36).toUpperCase(), total: 0, itemsText: 'ПОВІДОМИТИ ПРО НАЯВНІСТЬ: ' + d.what,
-                contact: { name: 'Сповіщення про наявність', phone: r.value, nick: '', city: '', branch: '' }, delivery: '', payment: '' }) })
-              .catch((x) => console.warn('Не вдалося надіслати заявку:', x));
-          }
+          fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contact: r.value, what: d.what }) })
+            .catch((x) => console.warn('Не вдалося надіслати заявку:', x));
           done.textContent = 'Дякуємо! Ми повідомимо на ' + r.value + ', щойно товар з’явиться.';
         }
         done.classList.remove('hidden');
