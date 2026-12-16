@@ -82,8 +82,6 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     $ = (s) => document.querySelector(s),
     fmt = (n) => `${n} ₴`;
   const API = "/api/order"; // серверна функція Netlify
-  // Реквізити для оплати за реквізитами: показуються лише на екрані підтвердження після оформлення. Якщо null, клієнту кажуть, що реквізити надішле менеджер.
-  const REQUISITES = { card: "4874 0700 2055 1501", holder: "Боднар Валентина Федорівна", bank: "monobank" };
   const form = $("#checkout-form");
   if (!form) return;
   const CART = "florys-cart";
@@ -389,18 +387,7 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     const discRow = res.disc > 0 ? `<div class="flex justify-between"><dt>Знижка за промокодом</dt><dd>−${fmt(res.disc)}</dd></div>` : "";
     const shipTxt = res.freeShipping ? "безкоштовна" : "за тарифом служби доставки";
     const c = order.contact;
-    const pay = cod
-      ? '<p class="mt-2">Оплата при отриманні на відділенні.</p>'
-      : REQUISITES
-        ? `<p class="mt-2">Оплатіть <strong>${fmt(total)}</strong> переказом на картку:</p>
-        <div class="mt-3 rounded-xl bg-tint p-4">
-          <p class="text-sm text-muted">Номер картки (${esc(REQUISITES.bank)})</p>
-          <p class="mt-1 flex flex-wrap items-center gap-3"><strong id="card-num" class="text-xl tracking-wide">${esc(REQUISITES.card)}</strong><button type="button" id="copy-card" class="inline-flex min-h-11 items-center justify-center rounded-xl border-[1.5px] border-dark px-4 text-sm font-semibold text-dark hover:bg-tint">Скопіювати</button></p>
-          <p class="mt-2 text-sm text-muted">Отримувач</p><p><strong>${esc(REQUISITES.holder)}</strong></p>
-          <p class="mt-2 text-sm text-muted">Призначення платежу</p><p><strong>Замовлення ${esc(num)}</strong></p>
-        </div>
-        <p class="mt-3">Після оплати надішліть скриншот у Telegram або Instagram із номером замовлення: ми перевіримо його вручну й підтвердимо відправку.</p>`
-        : '<p class="mt-2">Реквізити для оплати ми надішлемо вам у месенджері. Після оплати надішліть скриншот із номером замовлення, ми перевіримо його вручну.</p>';
+    const pay = `<p class="mt-2">Менеджер напише вам у месенджері (${esc(c.nick)}), щоб підтвердити замовлення${cod ? ". Оплата при отриманні на відділенні." : " і надіслати реквізити для оплати."}</p>`;
     $("#checkout-layout").innerHTML =
       `<section aria-labelledby="done-title" class="mx-auto max-w-2xl rounded-2xl border border-line bg-white p-6 md:p-8 lg:col-span-2">
       <h2 id="done-title" tabindex="-1" class="font-display text-2xl font-semibold md:text-3xl">Дякуємо за замовлення!</h2>
@@ -413,16 +400,10 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
         <div class="mt-1 flex justify-between text-xl font-semibold"><dt>До сплати</dt><dd>${fmt(total)}</dd></div>
       </dl>
       <p class="mt-3 text-sm text-muted">Адреса: ${esc(c.city)}, відділення ${esc(c.branch)}. Отримувач: ${esc(c.name)}, ${esc(c.phone)}.</p>
-      <h3 class="mt-6 text-lg font-semibold">Оплата</h3>
+      <h3 class="mt-6 text-lg font-semibold">Що далі</h3>
       ${pay}
-      <p class="mt-4 text-muted">Про статус замовлення повідомимо в месенджері: ${esc(c.nick)}.</p>
       ${user ? "" : '<p class="mt-4">Створіть акаунт, щоб отримувати 5% кешбеку з кожного замовлення. <a href="account.html" class="text-primary underline underline-offset-4">Створити акаунт</a></p>'}
       <a href="index.html" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border-[1.5px] border-dark px-6 font-semibold text-dark hover:bg-tint">На головну</a></section>`;
-    $("#copy-card")?.addEventListener("click", async (e) => {
-      const b = e.currentTarget;
-      try { await navigator.clipboard.writeText(REQUISITES.card.replace(/\s/g, "")); b.textContent = "Скопійовано"; }
-      catch { const r = document.createRange(); r.selectNodeContents($("#card-num")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Виділено: Ctrl+C"; }
-    });
     $("#done-title").focus();
     openModal(num, total);
   });

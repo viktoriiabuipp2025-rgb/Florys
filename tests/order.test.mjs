@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { priceCart, validateOrderFields, promoDiscount } from '../netlify/lib/pricing.mjs';
+import { priceCart, validateOrderFields, promoDiscount, buildClientMessage } from '../netlify/lib/pricing.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const data = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
 const P = data.products;
@@ -49,6 +49,12 @@ ok(!validateOrderFields({ ...good, contact: { ...good.contact, phone: '123' } })
 ok(!validateOrderFields({ ...good, contact: { ...good.contact, name: '<script>alert(1)</script>' } }).ok, 'розмітка в імені відхилена');
 ok(!validateOrderFields({ ...good, contact: { ...good.contact, name: { toString: 1 } } }).ok, 'не рядок у полі відхилено');
 
+// Текст клієнту
+const pr = priceCart([{ id: a.id, shade: sh(a).id, qty: 1 }], P, 'FLORYS10');
+const msg = buildClientMessage({ number: 'FL-X1', priced: pr, contact: good.contact, delivery: 'Нова Пошта', payment: 'requisites' });
+ok(msg.includes('FL-X1') && msg.includes(a.name) && msg.includes('До сплати: ' + pr.total) && msg.includes('Львів') && /Чи все вказано вірно/.test(msg) && /реквізити для оплати/.test(msg) && !/\d{4}\s?\d{4}\s?\d{4}\s?\d{4}/.test(msg), 'текст клієнту: склад, сума, адреса, питання «чи все вірно», без номера картки');
+ok(/відправлю ваше замовлення/.test(buildClientMessage({ number: 'N', priced: pr, contact: good.contact, delivery: 'Укрпошта', payment: 'cod' })), 'для накладеного платежу текст без реквізитів');
+
 // Обробник: мережа підмінена
 process.env.TELEGRAM_TOKEN = 't'; process.env.TELEGRAM_CHAT_ID = '1'; process.env.SHEET_URL = 'https://sheet.test/exec';
 const calls = [];
@@ -65,6 +71,7 @@ const call = (body, method = 'POST') => handler(new Request('https://florys-co.n
 const full = { items: [{ id: a.id, shade: sh(a).id, qty: 1 }], promo: 'FLORYS10', ...good };
 let res = await call(full); let j = await res.json();
 ok(res.status === 200 && j.ok && /^FL-/.test(j.number) && j.total === a.price - Math.round(a.price * 0.1), 'замовлення приймається, сума від сервера');
+ok(calls.filter((u) => u.includes('api.telegram.org')).length === 2, 'у Telegram іде 2 повідомлення: зведення й готовий текст клієнту');
 ok(calls.some((u) => u.includes('api.telegram.org')) && calls.some((u) => u.startsWith('https://sheet.test')), 'і Telegram, і таблиця отримали замовлення');
 res = await call({ ...full, total: 1, price: 1 }); j = await res.json();
 ok(j.total === a.price - Math.round(a.price * 0.1), 'підроблена сума від клієнта ігнорується');

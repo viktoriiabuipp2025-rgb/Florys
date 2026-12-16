@@ -2,7 +2,7 @@
 // Змінні середовища (Netlify → Site configuration → Environment variables):
 //   TELEGRAM_TOKEN, TELEGRAM_CHAT_ID  - бот для сповіщень
 //   SHEET_URL                         - адреса Google Apps Script (…/exec)
-import { priceCart, validateOrderFields } from '../lib/pricing.mjs';
+import { priceCart, validateOrderFields, buildClientMessage } from '../lib/pricing.mjs';
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -81,8 +81,14 @@ export default async (req) => {
     '', itemsText.split('; ').join('\n'),
   ].join('\n');
 
+  const clientMsg = buildClientMessage({ number, priced, contact: c, delivery: f.delivery, payment: f.payment });
+  const tgTask = (async () => {
+    const ok = await sendTelegram(text);                                   // 1) зведення для власниці
+    if (ok) await sendTelegram(clientMsg).catch((e) => console.error('Telegram (текст клієнту):', e)); // 2) готовий текст клієнту
+    return ok;
+  })();
   const [tg, sheet] = await Promise.all([
-    sendTelegram(text).catch((e) => { console.error('Telegram:', e); return false; }),
+    tgTask.catch((e) => { console.error('Telegram:', e); return false; }),
     sendSheet({ number, total: priced.total, itemsText, contact: c, delivery: f.delivery, payment: f.payment, promo: priced.promo }).catch((e) => { console.error('Таблиця:', e); return false; }),
   ]);
   if (!tg && !sheet) {

@@ -115,3 +115,25 @@ export function validateOrderFields(b) {
   if (b.consent !== true) return fail('NO_CONSENT', 'Підтвердіть, що ознайомлені з умовами');
   return { ok: true, contact: { name, phone, nick: n, city, branch }, delivery: b.delivery, payment: b.payment };
 }
+
+// Готовий текст, який власниця надсилає клієнту в месенджері для підтвердження замовлення
+export function buildClientMessage({ number, priced, contact, delivery, payment }) {
+  const items = priced.lines
+    .map((l, i) => `${i + 1}) ${l.name}${l.shade ? ` (${l.shade})` : ''}${l.set ? `, набір −${l.disc}%` : ''} × ${l.qty} шт. — ${l.sum} ₴`)
+    .join('\n');
+  const promo = priced.promo ? `\nЗнижка (промокод ${priced.promo}): −${priced.disc} ₴` : '';
+  const next = payment === 'cod'
+    ? 'Якщо все вірно, підтвердьте, будь ласка, і я відправлю ваше замовлення. Оплата при отриманні на відділенні.'
+    : 'Якщо все вірно, підтвердьте, будь ласка, і я надішлю реквізити для оплати.';
+  return [
+    'Доброго дня! Це Florys. Отримала від вас замовлення ' + number + ':',
+    '',
+    items + promo,
+    `До сплати: ${priced.total} ₴`,
+    '',
+    `Доставка: ${delivery}, м. ${contact.city}, відділення ${contact.branch}`,
+    `Отримувач: ${contact.name}, ${contact.phone}`,
+    '',
+    'Чи все вказано вірно? ' + next,
+  ].join('\n');
+}
