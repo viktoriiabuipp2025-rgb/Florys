@@ -23,17 +23,23 @@ const money = (n) => `${n} ₴`;
 
 async function sendTelegram(text) {
   const token = process.env.TELEGRAM_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chat) return false;
+  if (!token || !chat) { console.error('Telegram: не задано TELEGRAM_TOKEN або TELEGRAM_CHAT_ID'); return false; }
   const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
   });
+  if (!r.ok) {
+    let d = '';
+    try { d = (await r.json()).description || ''; } catch { /* без тіла */ }
+    console.error(`Telegram відхилив запит: ${r.status} ${d}`); // без токена; напр. «chat not found», «Unauthorized»
+  }
   return r.ok;
 }
 async function sendSheet(payload) {
   const url = process.env.SHEET_URL;
-  if (!url || !url.startsWith('https://')) return false;
+  if (!url || !url.startsWith('https://')) { console.error('Таблиця: не задано SHEET_URL'); return false; }
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow' });
+  if (!r.ok) console.error(`Таблиця відхилила запит: ${r.status}`);
   return r.ok;
 }
 
@@ -83,7 +89,7 @@ export default async (req) => {
     console.error('Замовлення НЕ збережено', number, text);
     return json(502, { ok: false, code: 'DELIVERY_FAILED', message: 'Не вдалося передати замовлення. Напишіть нам у Telegram або зателефонуйте' });
   }
-  return json(200, { ok: true, number, subtotal: priced.subtotal, disc: priced.disc, total: priced.total, freeShipping: priced.freeShipping, payment: f.payment });
+  return json(200, { ok: true, number, subtotal: priced.subtotal, disc: priced.disc, total: priced.total, freeShipping: priced.freeShipping, payment: f.payment, notified: { telegram: tg, sheet } });
 };
 
 export const config = { path: '/api/order' };
