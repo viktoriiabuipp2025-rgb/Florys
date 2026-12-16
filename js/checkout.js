@@ -82,8 +82,8 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     $ = (s) => document.querySelector(s),
     fmt = (n) => `${n} ₴`;
   const API = "/api/order"; // серверна функція Netlify
-  // Реквізити для оплати за реквізитами. Якщо порожньо, клієнту повідомляють, що реквізити надішле менеджер.
-  const REQUISITES = "";
+  // Реквізити для оплати за реквізитами: показуються лише на екрані підтвердження після оформлення. Якщо null, клієнту кажуть, що реквізити надішле менеджер.
+  const REQUISITES = { card: "4874 0700 2055 1501", holder: "Боднар Валентина Федорівна", bank: "monobank" };
   const form = $("#checkout-form");
   if (!form) return;
   const CART = "florys-cart";
@@ -379,19 +379,50 @@ if (typeof module !== "undefined") module.exports = { calc, rules, clean, normal
     if (cnt) cnt.classList.add("hidden");
     form.reset(); // очищення полів після успішної відправки
     const cod = payload.payment === "cod";
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const rows = order.items
+      .map((i) => {
+        const p = byId(i.id), sh = (p.shades || []).find((x) => x.id === i.shade);
+        return `<li class="flex justify-between gap-4 py-2"><span>${esc(p.name)}${sh ? `<span class="block text-sm text-muted">${esc(sh.name)}</span>` : ""}${i.set ? `<span class="block text-sm text-muted">${esc(i.setName)} · −${i.disc}%</span>` : ""}<span class="block text-sm text-muted">${i.qty} шт. × ${fmt(unit(i, p))}</span></span><span class="shrink-0 font-semibold">${fmt(unit(i, p) * i.qty)}</span></li>`;
+      })
+      .join("");
+    const discRow = res.disc > 0 ? `<div class="flex justify-between"><dt>Знижка за промокодом</dt><dd>−${fmt(res.disc)}</dd></div>` : "";
+    const shipTxt = res.freeShipping ? "безкоштовна" : "за тарифом служби доставки";
+    const c = order.contact;
     const pay = cod
-      ? "Оплата при отриманні на відділенні."
+      ? '<p class="mt-2">Оплата при отриманні на відділенні.</p>'
       : REQUISITES
-        ? `Реквізити для оплати: ${REQUISITES}. Після оплати надішліть скриншот у Telegram або Instagram із номером замовлення, ми перевіримо його вручну.`
-        : "Реквізити для оплати ми надішлемо вам у месенджері. Після оплати надішліть скриншот із номером замовлення, ми перевіримо його вручну.";
+        ? `<p class="mt-2">Оплатіть <strong>${fmt(total)}</strong> переказом на картку:</p>
+        <div class="mt-3 rounded-xl bg-tint p-4">
+          <p class="text-sm text-muted">Номер картки (${esc(REQUISITES.bank)})</p>
+          <p class="mt-1 flex flex-wrap items-center gap-3"><strong id="card-num" class="text-xl tracking-wide">${esc(REQUISITES.card)}</strong><button type="button" id="copy-card" class="inline-flex min-h-11 items-center justify-center rounded-xl border-[1.5px] border-dark px-4 text-sm font-semibold text-dark hover:bg-tint">Скопіювати</button></p>
+          <p class="mt-2 text-sm text-muted">Отримувач</p><p><strong>${esc(REQUISITES.holder)}</strong></p>
+          <p class="mt-2 text-sm text-muted">Призначення платежу</p><p><strong>Замовлення ${esc(num)}</strong></p>
+        </div>
+        <p class="mt-3">Після оплати надішліть скриншот у Telegram або Instagram із номером замовлення: ми перевіримо його вручну й підтвердимо відправку.</p>`
+        : '<p class="mt-2">Реквізити для оплати ми надішлемо вам у месенджері. Після оплати надішліть скриншот із номером замовлення, ми перевіримо його вручну.</p>';
     $("#checkout-layout").innerHTML =
       `<section aria-labelledby="done-title" class="mx-auto max-w-2xl rounded-2xl border border-line bg-white p-6 md:p-8 lg:col-span-2">
       <h2 id="done-title" tabindex="-1" class="font-display text-2xl font-semibold md:text-3xl">Дякуємо за замовлення!</h2>
-      <p class="mt-2">Номер замовлення: <strong>${num}</strong>. Сума до сплати: <strong>${fmt(total)}</strong>.</p>
-      <p class="mt-4">${pay}</p>
-      <p class="mt-4 text-muted">Про статус замовлення повідомимо в месенджері: ${order.contact.nick}.</p>
+      <p class="mt-2">Номер замовлення: <strong>${esc(num)}</strong></p>
+      <h3 class="mt-6 text-lg font-semibold">Склад замовлення</h3>
+      <ul role="list" class="mt-2 divide-y divide-line">${rows}</ul>
+      <dl class="mt-3 flex flex-col gap-1 border-t border-line pt-3">
+        <div class="flex justify-between"><dt>Сума товарів</dt><dd>${fmt(res.subtotal)}</dd></div>${discRow}
+        <div class="flex justify-between"><dt>Доставка (${esc(payload.delivery)})</dt><dd>${shipTxt}</dd></div>
+        <div class="mt-1 flex justify-between text-xl font-semibold"><dt>До сплати</dt><dd>${fmt(total)}</dd></div>
+      </dl>
+      <p class="mt-3 text-sm text-muted">Адреса: ${esc(c.city)}, відділення ${esc(c.branch)}. Отримувач: ${esc(c.name)}, ${esc(c.phone)}.</p>
+      <h3 class="mt-6 text-lg font-semibold">Оплата</h3>
+      ${pay}
+      <p class="mt-4 text-muted">Про статус замовлення повідомимо в месенджері: ${esc(c.nick)}.</p>
       ${user ? "" : '<p class="mt-4">Створіть акаунт, щоб отримувати 5% кешбеку з кожного замовлення. <a href="account.html" class="text-primary underline underline-offset-4">Створити акаунт</a></p>'}
       <a href="index.html" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border-[1.5px] border-dark px-6 font-semibold text-dark hover:bg-tint">На головну</a></section>`;
+    $("#copy-card")?.addEventListener("click", async (e) => {
+      const b = e.currentTarget;
+      try { await navigator.clipboard.writeText(REQUISITES.card.replace(/\s/g, "")); b.textContent = "Скопійовано"; }
+      catch { const r = document.createRange(); r.selectNodeContents($("#card-num")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Виділено: Ctrl+C"; }
+    });
     $("#done-title").focus();
     openModal(num, total);
   });
